@@ -2,7 +2,8 @@ const { withAppBuildGradle } = require('expo/config-plugins');
 
 const RELEASE_SIGNING_BLOCK = `
         release {
-            storeFile file(System.getenv("ANDROID_KEYSTORE_PATH") || "release.keystore")
+            def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            storeFile file(keystorePath ?: "release.keystore")
             storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
             keyAlias System.getenv("ANDROID_KEY_ALIAS")
             keyPassword System.getenv("ANDROID_KEY_PASSWORD")

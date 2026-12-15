@@ -221,3 +221,71 @@ jobs:
           tag_name: ${{ github.ref_name }}
           generate_release_notes: true
           files: dist/*
+
+      - name: Kirim notifikasi Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_ATTACH_LIMIT_MB: ${{ vars.DISCORD_ATTACH_LIMIT_MB }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DISCORD_WEBHOOK_URL:-}" ]; then
+            echo "DISCORD_WEBHOOK_URL belum diisi, notifikasi dilewati"
+            exit 0
+          fi
+
+          RELEASE_URL="https://github.com/${REPO}/releases/tag/${TAG}"
+          APK_URL="https://github.com/${REPO}/releases/download/${TAG}/dompetku-${TAG}.apk"
+          IPA_URL="https://github.com/${REPO}/releases/download/${TAG}/dompetku-${TAG}.ipa"
+          UNSIGNED_URL="https://github.com/${REPO}/releases/download/${TAG}/dompetku-${TAG}-unsigned.ipa"
+
+          DESC="Build untuk Android dan iOS sudah selesai dan dipublikasikan."
+
+          if [ -f "dist/dompetku-${TAG}.apk" ]; then
+            DESC="${DESC}"$'\n\n''[⬇️ Unduh APK]('"${APK_URL}"')'
+          fi
+          if [ -f "dist/dompetku-${TAG}.ipa" ]; then
+            DESC="${DESC}"$'\n''[⬇️ Unduh IPA]('"${IPA_URL}"')'
+          fi
+          if [ -f "dist/dompetku-${TAG}-unsigned.ipa" ]; then
+            DESC="${DESC}"$'\n''[🍏 IPA unsigned (perlu di-sign)]('"${UNSIGNED_URL}"')'
+          fi
+          DESC="${DESC}"$'\n\n''[📦 Lihat semua file di GitHub Releases]('"${RELEASE_URL}"')'
+
+          PAYLOAD=$(jq -n \
+            --arg tag "$TAG" \
+            --arg desc "$DESC" \
+            --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{
+              username: "Dompetku Release",
+              embeds: [{
+                title: ("🚀 Dompetku " + $tag + " siap diunduh!"),
+                description: $desc,
+                color: 1096065,
+                fields: [
+                  { name: "🏷️ Versi", value: ("`" + $tag + "`"), inline: true },
+                  { name: "🤖 Android", value: "APK", inline: true },
+                  { name: "🍎 iOS", value: "IPA", inline: true }
+                ],
+                footer: { text: "Dompetku • Expo + Supabase" },
+                timestamp: $ts
+              }]
+            }')
+
+          LIMIT_MB="${DISCORD_ATTACH_LIMIT_MB:-9}"
+          ARGS=(--form-string "payload_json=${PAYLOAD}")
+          INDEX=0
+          for FILE in dist/*; do
+            [ -f "$FILE" ] || continue
+            SIZE=$(stat -c%s "$FILE")
+            if [ "$SIZE" -le $((LIMIT_MB * 1024 * 1024)) ]; then
+              ARGS+=(-F "files[${INDEX}]=@${FILE}")
+              INDEX=$((INDEX + 1))
+            else
+              echo "Lewati lampiran $(basename "$FILE"): $((SIZE / 1024 / 1024)) MB (batas Discord)"
+            fi
+          done
+
+          curl -fsS -X POST "$DISCORD_WEBHOOK_URL" "${ARGS[@]}"
+          echo "Notifikasi Discord terkirim (${INDEX} lampiran)"
