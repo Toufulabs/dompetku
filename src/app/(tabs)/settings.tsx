@@ -10,7 +10,6 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useCurrentUser, useSignOut } from '@/hooks/use-auth';
 import { useThemeMode } from '@/hooks/use-theme';
 import { APP_VERSION } from '@/lib/app-info';
-import { isSupabaseConfigured } from '@/lib/config';
 import { confirm } from '@/stores/confirm-store';
 import type { ThemeMode } from '@/types';
 
@@ -43,33 +42,36 @@ const SettingsScreen = () => {
       <AppHeader title="Pengaturan" subtitle="Akun & preferensi aplikasi" />
 
       <ScreenScroll>
-        <Card className="mx-5 flex-row items-center gap-4 p-5">
+        <Card className="flex-row items-center gap-4 p-5 mx-5">
           {user?.avatarUrl ? (
-            <Image source={{ uri: user.avatarUrl }} className="h-16 w-16 rounded-full" />
+            <Image source={{ uri: user.avatarUrl }} className="w-16 h-16 rounded-full" />
           ) : (
-            <View className="h-16 w-16 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-900/40">
+            <View className="items-center justify-center w-16 h-16 rounded-full bg-brand-100 dark:bg-brand-900/40">
               <Text className="text-2xl font-bold text-brand-700 dark:text-brand-300">
                 {initial}
               </Text>
             </View>
           )}
           <View className="flex-1">
-            <Text numberOfLines={1} className="text-base font-bold text-slate-900 dark:text-slate-100">
+            <Text
+              numberOfLines={1}
+              className="text-base font-bold text-slate-900 dark:text-slate-100"
+            >
               {user?.displayName ?? 'Pengguna Dompetku'}
             </Text>
             <Text numberOfLines={1} className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {user?.email && user.email.length > 0 ? user.email : 'Belum masuk dengan Google'}
             </Text>
-            <View className="mt-2 flex-row">
+            <View className="flex-row mt-2">
               <Badge label="Login Google" tone="brand" />
             </View>
           </View>
         </Card>
 
-        <View className="mt-7 px-5">
+        <View className="px-5 mt-7">
           <SectionHeader title="Preferensi" />
           <Card className="p-5">
-            <Text className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <Text className="mb-3 text-xs font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400">
               Tema tampilan
             </Text>
             <SegmentedControl
@@ -84,26 +86,19 @@ const SettingsScreen = () => {
           </Card>
         </View>
 
-        <View className="mt-7 px-5">
+        <View className="px-5 mt-7">
           <SectionHeader title="Tentang" />
           <Card className="px-5">
-            <View className="flex-row items-center justify-between border-b border-slate-100 py-4 dark:border-slate-800">
+            <View className="flex-row items-center justify-between py-4 border-b border-slate-100 dark:border-slate-800">
               <Text className="text-sm text-slate-600 dark:text-slate-300">Versi aplikasi</Text>
               <Text className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {APP_VERSION}
               </Text>
             </View>
-            <View className="flex-row items-center justify-between py-4">
-              <Text className="text-sm text-slate-600 dark:text-slate-300">Koneksi Supabase</Text>
-              <Badge
-                label={isSupabaseConfigured ? 'Terhubung' : 'Belum diatur'}
-                tone={isSupabaseConfigured ? 'income' : 'expense'}
-              />
-            </View>
           </Card>
         </View>
 
-        <View className="mt-7 px-5">
+        <View className="px-5 mt-7">
           <Button
             label="Keluar"
             variant="dangerOutline"
@@ -113,9 +108,6 @@ const SettingsScreen = () => {
             onPress={handleSignOut}
             icon={<Ionicons name="log-out-outline" size={18} color="#DC2626" />}
           />
-          <Text className="mt-3 text-center text-xs text-slate-400">
-            Dompetku · dibuat dengan Expo & Supabase
-          </Text>
         </View>
       </ScreenScroll>
     </View>
