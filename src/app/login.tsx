@@ -1,14 +1,13 @@
+import logo from '@/assets/images/logo.png';
+import { Button } from '@/components/ui/button';
+import { useCurrentUser, useSignIn } from '@/hooks/use-auth';
+import { useIsDarkMode } from '@/hooks/use-theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { useCurrentUser, useSignIn } from '@/hooks/use-auth';
-import { useIsDarkMode } from '@/hooks/use-theme';
-import { isSupabaseConfigured } from '@/lib/config';
 
 const FEATURES = [
   { icon: 'wallet-outline', label: 'Catat pemasukan & pengeluaran harian' },
@@ -30,9 +29,7 @@ const LoginScreen = () => {
   return (
     <View className="flex-1 bg-slate-50 dark:bg-slate-950">
       <LinearGradient
-        colors={
-          isDark ? ['#064E3B', '#0B1120', '#0B1120'] : ['#D1FAE5', '#ECFDF5', '#F8FAFC']
-        }
+        colors={isDark ? ['#064E3B', '#0B1120', '#0B1120'] : ['#D1FAE5', '#ECFDF5', '#F8FAFC']}
         start={{ x: 0, y: 0 }}
         end={{ x: 0.4, y: 1 }}
         style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 288 }}
@@ -43,13 +40,8 @@ const LoginScreen = () => {
           showsVerticalScrollIndicator={false}
         >
           <View className="items-center">
-            <View className="h-20 w-20 items-center justify-center rounded-3xl bg-emerald-600">
-              <Ionicons name="wallet" size={38} color="#FFFFFF" />
-            </View>
-            <Text className="mt-5 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-50">
-              Dompetku
-            </Text>
-            <Text className="mt-2 text-center text-sm leading-6 text-slate-600 dark:text-slate-300">
+            <Image source={logo} style={{ width: 144, height: 144 }} resizeMode="contain" />
+            <Text className="mt-4 text-center text-sm leading-6 text-slate-600 dark:text-slate-300">
               Catat, atur, dan pantau keuangan bulananmu dengan mudah dan rapi.
             </Text>
           </View>
@@ -76,25 +68,6 @@ const LoginScreen = () => {
               fullWidth
               icon={<Ionicons name="logo-google" size={18} color="#FFFFFF" />}
             />
-
-            {isSupabaseConfigured ? null : (
-              <View className="rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">
-                <View className="flex-row items-center gap-2">
-                  <Ionicons name="warning-outline" size={16} color="#D97706" />
-                  <Text className="text-xs font-semibold text-amber-800 dark:text-amber-200">
-                    Supabase belum dikonfigurasi
-                  </Text>
-                </View>
-                <Text className="mt-1.5 text-xs leading-5 text-amber-700 dark:text-amber-300">
-                  Salin `.env.example` menjadi `.env`, isi EXPO_PUBLIC_SUPABASE_URL dan
-                  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY, lalu restart Expo.
-                </Text>
-              </View>
-            )}
-
-            <View className="mt-2 items-center">
-              <Badge label="Login aman lewat Google OAuth" tone="brand" />
-            </View>
           </View>
         </ScrollView>
       </SafeAreaView>

@@ -1,20 +1,23 @@
 import { Redirect } from 'expo-router';
-import { Screen } from '@/components/ui/screen';
-import { LoadingState } from '@/components/ui/states';
+import { useEffect, useState } from 'react';
+import { SplashView } from '@/components/ui/splash-view';
 import { useAuthReady, useCurrentUser } from '@/hooks/use-auth';
 
-/** Gerbang awal: tunggu sesi tersimpan, lalu arahkan ke login atau dashboard. */
+/** Lama splash ditahan supaya animasi logo tidak terpotong. */
+const SPLASH_MIN_MS = 1400;
+
+/** Gerbang awal: tampilkan splash, lalu arahkan ke login atau dashboard. */
 const IndexScreen = () => {
   const isReady = useAuthReady();
   const user = useCurrentUser();
+  const [splashDone, setSplashDone] = useState(false);
 
-  if (!isReady) {
-    return (
-      <Screen>
-        <LoadingState message="Menyiapkan Dompetku..." />
-      </Screen>
-    );
-  }
+  useEffect(() => {
+    const timer = setTimeout(() => setSplashDone(true), SPLASH_MIN_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (!isReady || !splashDone) return <SplashView />;
 
   return <Redirect href={user ? '/dashboard' : '/login'} />;
 };
