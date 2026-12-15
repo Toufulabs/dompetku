@@ -16,6 +16,22 @@
 
 ---
 
+## Unduh Aplikasi
+
+APK Android terbaru tersedia di halaman
+[Releases](../../releases) — pilih versi **universal** (semua perangkat) atau
+per-ABI (`arm64-v8a` untuk mayoritas HP modern) agar ukuran lebih kecil.
+
+## Lisensi & keterbukaan
+
+Yang dibagikan secara publik dari repositori ini adalah **aplikasi hasil build**
+(APK di halaman Releases) dan dokumentasinya — **bukan open source kode**.
+
+- Kode sumber bersifat proprietary; semua hak cipta dilindungi (`LICENSE`).
+- Dilarang menyalin, memodifikasi, atau mendistribusikan ulang kode sumber tanpa
+  izin tertulis pemilik.
+- Mengunduh, memasang, dan memakai APK untuk penggunaan pribadi diperbolehkan.
+
 ## Fitur
 
 |                       |                                                                 |
@@ -38,7 +54,10 @@
 | Backend      | Supabase (`@supabase/supabase-js` + AsyncStorage)                |
 | Grafik & UI  | `react-native-svg`, `expo-linear-gradient`, `@expo/vector-icons` |
 
-## Mulai
+## Menjalankan (pengembangan internal)
+
+Instruksi di bawah hanya untuk pemilik/pengembang repo — bukan undangan kontribusi
+dan bukan dasar lisensi open source (lihat bagian Lisensi).
 
 1. Install dependensi
 
