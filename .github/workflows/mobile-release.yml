@@ -276,7 +276,7 @@ jobs:
             --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
             (
               [
-                (if $hasApk then ("**[ Android · APK ](" + $apk + ")") else empty end),
+                (if $hasApk then ("**[ Android · APK ](" + $apk + ")**") else empty end),
                 ("[ Semua file ](" + $release + ")")
               ] | join("   ·   ")
             ) as $links |
