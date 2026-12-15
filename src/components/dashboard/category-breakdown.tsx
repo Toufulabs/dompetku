@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 import { DonutChart } from '@/components/charts/donut-chart';
 import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
+import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/states';
 import { percentageOfTotal } from '@/lib/finance/summary';
 import { formatCurrency, formatPercent } from '@/lib/utils/format';
@@ -10,6 +11,26 @@ import type { MonthlySummary } from '@/types';
 interface CategoryBreakdownProps {
   summary: MonthlySummary;
 }
+
+export const CategoryBreakdownSkeleton = () => (
+  <Card className="mx-5 p-5">
+    <View className="items-center">
+      <Skeleton className="h-40 w-40 rounded-full" />
+    </View>
+    <View className="mt-5 gap-4">
+      {[0, 1, 2].map((key) => (
+        <View key={key} className="gap-2">
+          <View className="flex-row items-center gap-2">
+            <Skeleton className="h-2.5 w-2.5 rounded-full" />
+            <Skeleton className="h-3.5 flex-1" />
+            <Skeleton className="h-3.5 w-20" />
+          </View>
+          <Skeleton className="h-1.5 w-full" />
+        </View>
+      ))}
+    </View>
+  </Card>
+);
 
 export const CategoryBreakdown = ({ summary }: CategoryBreakdownProps) => {
   if (summary.totalExpenses === 0) {

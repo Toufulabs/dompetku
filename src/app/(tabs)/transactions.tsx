@@ -3,13 +3,14 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { TransactionItem } from '@/components/transactions/transaction-item';
+import { TransactionListSkeleton } from '@/components/transactions/transaction-list-skeleton';
 import { AppHeader } from '@/components/ui/app-header';
 import { IconButton } from '@/components/ui/button';
 import { Fab } from '@/components/ui/fab';
 import { FilterChip } from '@/components/ui/filter-chip';
 import { OptionSheet } from '@/components/ui/option-sheet';
 import { Screen } from '@/components/ui/screen';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
+import { EmptyState, ErrorState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { useCategories } from '@/hooks/use-categories';
 import { usePeriods } from '@/hooks/use-periods';
@@ -70,7 +71,11 @@ const TransactionsScreen = () => {
     <Screen>
       <AppHeader
         title="Transaksi"
-        subtitle={`${transactions.length} transaksi · ${formatCurrency(totalAmount)}`}
+        subtitle={
+          transactionsQuery.isLoading
+            ? 'Memuat transaksi...'
+            : `${transactions.length} transaksi · ${formatCurrency(totalAmount)}`
+        }
         right={
           <IconButton
             accessibilityLabel="Urutkan tanggal"
@@ -124,7 +129,9 @@ const TransactionsScreen = () => {
 
       <View className="mt-2 flex-1">
         {transactionsQuery.isLoading ? (
-          <LoadingState />
+          <View className="px-5 pt-2">
+            <TransactionListSkeleton count={7} />
+          </View>
         ) : transactionsQuery.isError ? (
           <ErrorState
             message="Gagal memuat transaksi. Periksa koneksi internet Anda."

@@ -1,12 +1,27 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, View } from 'react-native';
 import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/lib/utils/format';
 
 interface StatCardsProps {
   totalIncome: number;
   totalExpenses: number;
 }
+
+export const StatCardsSkeleton = () => (
+  <View className="flex-row gap-3 px-5">
+    {[0, 1].map((key) => (
+      <Card key={key} className="flex-1 p-4">
+        <View className="flex-row items-center gap-2">
+          <Skeleton className="h-8 w-8 rounded-xl" />
+          <Skeleton className="h-3 w-12" />
+        </View>
+        <Skeleton className="mt-3 h-5 w-24" />
+      </Card>
+    ))}
+  </View>
+);
 
 export const StatCards = ({ totalIncome, totalExpenses }: StatCardsProps) => (
   <View className="flex-row gap-3 px-5">

@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text, View } from 'react-native';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/lib/utils/format';
 
 interface BalanceCardProps {
@@ -8,6 +9,21 @@ interface BalanceCardProps {
   totalExpenses: number;
   periodName: string | null;
 }
+
+export const BalanceCardSkeleton = () => (
+  <View className="mx-5 overflow-hidden rounded-4xl bg-slate-200 p-6 dark:bg-slate-800">
+    <Skeleton className="h-3 w-32 bg-slate-300 dark:bg-slate-700" />
+    <Skeleton className="mt-3 h-8 w-48 bg-slate-300 dark:bg-slate-700" />
+    <View className="mt-5 flex-row gap-3">
+      {[0, 1].map((key) => (
+        <View key={key} className="flex-1 gap-2 rounded-2xl bg-slate-300/70 p-4 dark:bg-slate-700/70">
+          <Skeleton className="h-2.5 w-16 bg-slate-200 dark:bg-slate-600" />
+          <Skeleton className="h-4 w-24 bg-slate-200 dark:bg-slate-600" />
+        </View>
+      ))}
+    </View>
+  </View>
+);
 
 export const BalanceCard = ({
   balance,

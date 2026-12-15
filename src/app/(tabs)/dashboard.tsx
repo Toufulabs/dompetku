@@ -1,16 +1,23 @@
 import { useRouter } from 'expo-router';
 import { Image, View } from 'react-native';
 import logo from '@/assets/images/logo.png';
-import { BalanceCard } from '@/components/dashboard/balance-card';
-import { CategoryBreakdown } from '@/components/dashboard/category-breakdown';
-import { RecentTransactions } from '@/components/dashboard/recent-transactions';
-import { StatCards } from '@/components/dashboard/stat-cards';
+import { BalanceCard, BalanceCardSkeleton } from '@/components/dashboard/balance-card';
+import {
+  CategoryBreakdown,
+  CategoryBreakdownSkeleton,
+} from '@/components/dashboard/category-breakdown';
+import {
+  RecentTransactions,
+  RecentTransactionsSkeleton,
+} from '@/components/dashboard/recent-transactions';
+import { StatCards, StatCardsSkeleton } from '@/components/dashboard/stat-cards';
 import { PeriodPicker } from '@/components/periods/period-picker';
 import { AppHeader } from '@/components/ui/app-header';
 import { Fab } from '@/components/ui/fab';
 import { ScreenScroll } from '@/components/ui/screen';
 import { SectionHeader } from '@/components/ui/section-header';
-import { ErrorState, LoadingState } from '@/components/ui/states';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ErrorState } from '@/components/ui/states';
 import { useCurrentUser } from '@/hooks/use-auth';
 import { useCategories } from '@/hooks/use-categories';
 import { useActivePeriod, useMonthlySummary } from '@/hooks/use-summary';
@@ -53,7 +60,24 @@ const DashboardScreen = () => {
           subtitle="Ringkasan keuangan bulanan"
           right={<HeaderLogo />}
         />
-        <LoadingState />
+        <ScreenScroll>
+          <View className="mb-5 flex-row gap-2 px-5">
+            <Skeleton className="h-9 w-24 rounded-full" />
+            <Skeleton className="h-9 w-24 rounded-full" />
+          </View>
+          <BalanceCardSkeleton />
+          <View className="mt-3">
+            <StatCardsSkeleton />
+          </View>
+          <View className="mt-7 px-5">
+            <SectionHeader title="Pengeluaran per Kategori" />
+          </View>
+          <CategoryBreakdownSkeleton />
+          <View className="mt-7 px-5">
+            <SectionHeader title="Transaksi Terakhir" />
+          </View>
+          <RecentTransactionsSkeleton />
+        </ScreenScroll>
       </View>
     );
   }
@@ -90,31 +114,47 @@ const DashboardScreen = () => {
           <PeriodPicker periods={periods} activeId={activePeriod?.id ?? null} onSelect={setPeriodId} />
         </View>
 
-        <BalanceCard
-          balance={summary.remainingBalance}
-          totalIncome={summary.totalIncome}
-          totalExpenses={summary.totalExpenses}
-          periodName={activePeriod?.name ?? null}
-        />
+        {isSummaryLoading ? (
+          <BalanceCardSkeleton />
+        ) : (
+          <BalanceCard
+            balance={summary.remainingBalance}
+            totalIncome={summary.totalIncome}
+            totalExpenses={summary.totalExpenses}
+            periodName={activePeriod?.name ?? null}
+          />
+        )}
 
         <View className="mt-3">
-          <StatCards totalIncome={summary.totalIncome} totalExpenses={summary.totalExpenses} />
+          {isSummaryLoading ? (
+            <StatCardsSkeleton />
+          ) : (
+            <StatCards totalIncome={summary.totalIncome} totalExpenses={summary.totalExpenses} />
+          )}
         </View>
 
         <View className="mt-7 px-5">
           <SectionHeader title="Pengeluaran per Kategori" />
         </View>
-        {isSummaryLoading ? <LoadingState message="Menghitung ringkasan..." /> : <CategoryBreakdown summary={summary} />}
+        {isSummaryLoading ? (
+          <CategoryBreakdownSkeleton />
+        ) : (
+          <CategoryBreakdown summary={summary} />
+        )}
 
         <View className="mt-7 px-5">
           <SectionHeader title="Transaksi Terakhir" />
         </View>
-        <RecentTransactions
-          transactions={transactions}
-          categories={categories}
-          onPressTransaction={(transaction) => openTransaction(transaction.id)}
-          onSeeAll={() => router.push('/transactions')}
-        />
+        {transactionsQuery.isLoading || categoriesQuery.isLoading ? (
+          <RecentTransactionsSkeleton />
+        ) : (
+          <RecentTransactions
+            transactions={transactions}
+            categories={categories}
+            onPressTransaction={(transaction) => openTransaction(transaction.id)}
+            onSeeAll={() => router.push('/transactions')}
+          />
+        )}
       </ScreenScroll>
 
       <Fab

@@ -10,7 +10,8 @@ import { Card } from '@/components/ui/card';
 import { Fab } from '@/components/ui/fab';
 import { ScreenScroll } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState, ErrorState } from '@/components/ui/states';
 import {
   useCategories,
   useCreateCategory,
@@ -27,6 +28,22 @@ const TAB_OPTIONS: { value: TabKey; label: string }[] = [
   { value: 'categories', label: 'Kategori' },
   { value: 'periods', label: 'Periode' },
 ];
+
+const ListSkeleton = ({ rows = 5 }: { rows?: number }) => (
+  <Card className="mx-5 px-4">
+    {Array.from({ length: rows }, (_, index) => (
+      <View key={index} className="flex-row items-center gap-3 py-3">
+        <Skeleton className="h-11 w-11 rounded-2xl" />
+        <View className="flex-1 gap-1.5">
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-3 w-1/3" />
+        </View>
+        <Skeleton className="h-9 w-9 rounded-full" />
+        <Skeleton className="h-9 w-9 rounded-full" />
+      </View>
+    ))}
+  </Card>
+);
 
 const CategoriesScreen = () => {
   const [tab, setTab] = useState<TabKey>('categories');
@@ -128,7 +145,7 @@ const CategoriesScreen = () => {
   };
 
   const renderCategories = () => {
-    if (categoriesQuery.isLoading) return <LoadingState />;
+    if (categoriesQuery.isLoading) return <ListSkeleton />;
     if (categoriesQuery.isError) {
       return (
         <ErrorState
@@ -163,7 +180,7 @@ const CategoriesScreen = () => {
   };
 
   const renderPeriods = () => {
-    if (periodsQuery.isLoading) return <LoadingState />;
+    if (periodsQuery.isLoading) return <ListSkeleton rows={3} />;
     if (periodsQuery.isError) {
       return (
         <ErrorState

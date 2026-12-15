@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, View } from 'react-native';
 import { TransactionItem } from '@/components/transactions/transaction-item';
+import { TransactionListSkeleton } from '@/components/transactions/transaction-list-skeleton';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/states';
 import type { Category, Transaction } from '@/types';
@@ -12,6 +13,12 @@ interface RecentTransactionsProps {
   onSeeAll: () => void;
   limit?: number;
 }
+
+export const RecentTransactionsSkeleton = ({ count = 4 }: { count?: number }) => (
+  <Card className="mx-5 px-3 py-2">
+    <TransactionListSkeleton count={count} />
+  </Card>
+);
 
 export const RecentTransactions = ({
   transactions,
