@@ -235,40 +235,62 @@ jobs:
             exit 0
           fi
 
-          RELEASE_URL="https://github.com/${REPO}/releases/tag/${TAG}"
-          APK_URL="https://github.com/${REPO}/releases/download/${TAG}/dompetku-${TAG}.apk"
-          IPA_URL="https://github.com/${REPO}/releases/download/${TAG}/dompetku-${TAG}.ipa"
-          UNSIGNED_URL="https://github.com/${REPO}/releases/download/${TAG}/dompetku-${TAG}-unsigned.ipa"
+          BASE="https://github.com/${REPO}"
+          RELEASE_URL="${BASE}/releases/tag/${TAG}"
+          APK_URL="${BASE}/releases/download/${TAG}/dompetku-${TAG}.apk"
+          IPA_URL="${BASE}/releases/download/${TAG}/dompetku-${TAG}.ipa"
+          UNSIGNED_URL="${BASE}/releases/download/${TAG}/dompetku-${TAG}-unsigned.ipa"
+          LOGO_URL="https://raw.githubusercontent.com/${REPO}/${TAG}/assets/images/logo.png"
 
-          DESC="Build untuk Android dan iOS sudah selesai dan dipublikasikan."
-
-          if [ -f "dist/dompetku-${TAG}.apk" ]; then
-            DESC="${DESC}"$'\n\n''[⬇️ Unduh APK]('"${APK_URL}"')'
-          fi
-          if [ -f "dist/dompetku-${TAG}.ipa" ]; then
-            DESC="${DESC}"$'\n''[⬇️ Unduh IPA]('"${IPA_URL}"')'
-          fi
-          if [ -f "dist/dompetku-${TAG}-unsigned.ipa" ]; then
-            DESC="${DESC}"$'\n''[🍏 IPA unsigned (perlu di-sign)]('"${UNSIGNED_URL}"')'
-          fi
-          DESC="${DESC}"$'\n\n''[📦 Lihat semua file di GitHub Releases]('"${RELEASE_URL}"')'
+          HAS_APK=false
+          if [ -f "dist/dompetku-${TAG}.apk" ]; then HAS_APK=true; fi
+          HAS_IPA=false
+          if [ -f "dist/dompetku-${TAG}.ipa" ]; then HAS_IPA=true; fi
+          HAS_UNSIGNED=false
+          if [ -f "dist/dompetku-${TAG}-unsigned.ipa" ]; then HAS_UNSIGNED=true; fi
 
           PAYLOAD=$(jq -n \
             --arg tag "$TAG" \
-            --arg desc "$DESC" \
-            --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{
-              username: "Dompetku Release",
+            --arg repo "$REPO" \
+            --arg release "$RELEASE_URL" \
+            --arg apk "$APK_URL" \
+            --arg ipa "$IPA_URL" \
+            --arg unsigned "$UNSIGNED_URL" \
+            --arg logo "$LOGO_URL" \
+            --argjson hasApk "$HAS_APK" \
+            --argjson hasIpa "$HAS_IPA" \
+            --argjson hasUnsigned "$HAS_UNSIGNED" \
+            --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+            (
+              [
+                (if $hasApk then ("**[ Android · APK ](" + $apk + ")") else empty end),
+                (if $hasIpa then ("**[ iOS · IPA ](" + $ipa + ")") else empty end),
+                (if $hasUnsigned then ("**[ iOS · IPA unsigned ](" + $unsigned + ")") else empty end),
+                ("[ Semua file ](" + $release + ")")
+              ] | join("   ·   ")
+            ) as $links |
+            (
+              [{ name: "VERSI", value: ("`" + $tag + "`"), inline: true }] +
+              (if $hasApk then [{ name: "ANDROID", value: "`APK`", inline: true }] else [] end) +
+              (if $hasIpa then [{ name: "IOS", value: "`IPA`", inline: true }] else [] end) +
+              (if $hasUnsigned then [{ name: "IOS", value: "`IPA` unsigned", inline: true }] else [] end)
+            ) as $fields |
+            {
+              username: "Dompetku",
+              avatar_url: $logo,
               embeds: [{
-                title: ("🚀 Dompetku " + $tag + " siap diunduh!"),
-                description: $desc,
+                author: { name: "RILIS BARU", url: $release },
+                title: ("Dompetku " + $tag),
+                url: $release,
+                description: (
+                  "**Rilis " + $tag + " sudah dipublikasikan untuk Android dan iOS.**\n" +
+                  "> Semua file tersedia di GitHub Releases. Pilih tautan di bawah untuk mengunduh.\n\n" +
+                  $links
+                ),
                 color: 1096065,
-                fields: [
-                  { name: "🏷️ Versi", value: ("`" + $tag + "`"), inline: true },
-                  { name: "🤖 Android", value: "APK", inline: true },
-                  { name: "🍎 iOS", value: "IPA", inline: true }
-                ],
-                footer: { text: "Dompetku • Expo + Supabase" },
+                fields: $fields,
+                thumbnail: { url: $logo },
+                footer: { text: ("Dompetku · " + $repo), icon_url: $logo },
                 timestamp: $ts
               }]
             }')
