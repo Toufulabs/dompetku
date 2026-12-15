@@ -55,7 +55,7 @@ const Calendar = ({ value, onSelect, onClose }: CalendarProps) => {
         <Pressable
           accessibilityLabel="Bulan sebelumnya"
           onPress={() => shiftMonth(-1)}
-          className="h-9 w-9 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800"
+          className="h-10 w-10 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800"
         >
           <Ionicons name="chevron-back" size={18} color="#64748B" />
         </Pressable>
@@ -65,7 +65,7 @@ const Calendar = ({ value, onSelect, onClose }: CalendarProps) => {
         <Pressable
           accessibilityLabel="Bulan berikutnya"
           onPress={() => shiftMonth(1)}
-          className="h-9 w-9 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800"
+          className="h-10 w-10 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800"
         >
           <Ionicons name="chevron-forward" size={18} color="#64748B" />
         </Pressable>
@@ -100,7 +100,7 @@ const Calendar = ({ value, onSelect, onClose }: CalendarProps) => {
                   onSelect(new Date(viewYear, viewMonth, day));
                   onClose();
                 }}
-                className={`h-9 w-9 items-center justify-center rounded-full ${
+                className={`h-10 w-10 items-center justify-center rounded-full ${
                   isSelected
                     ? 'bg-brand-500'
                     : isToday
@@ -140,6 +140,6 @@ export const DatePickerSheet = ({ visible, value, onSelect, onClose }: DatePicke
     subtitle={formatDate(value)}
     onClose={onClose}
   >
-    {visible ? <Calendar value={value} onSelect={onSelect} onClose={onClose} /> : null}
+    <Calendar key={formatDate(value)} value={value} onSelect={onSelect} onClose={onClose} />
   </BottomSheet>
 );

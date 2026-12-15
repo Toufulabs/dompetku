@@ -38,7 +38,7 @@ export const OptionSheet = ({
               onSelect(option.value);
               onClose();
             }}
-            className={`flex-row items-center justify-between py-3 ${
+            className={`flex-row items-center justify-between py-3.5 ${
               isLast ? '' : 'border-b border-slate-100 dark:border-slate-800'
             }`}
           >

@@ -38,8 +38,8 @@ const LABEL_BY_VARIANT: Record<ButtonVariant, string> = {
 };
 
 const PADDING_BY_SIZE: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 rounded-lg',
-  md: 'px-3.5 py-2.5 rounded-xl',
+  sm: 'px-3.5 py-2 rounded-lg',
+  md: 'px-4 py-3 rounded-xl',
   lg: 'px-4 py-3 rounded-xl',
 };
 
@@ -113,7 +113,7 @@ export const IconButton = ({
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       hitSlop={8}
-      className={`h-9 w-9 items-center justify-center rounded-full ${surface} ${className}`}
+      className={`h-10 w-10 items-center justify-center rounded-full ${surface} ${className}`}
     >
       <View>{icon}</View>
     </Pressable>

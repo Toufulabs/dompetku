@@ -93,14 +93,12 @@ export const PeriodFormSheet = ({
     subtitle="Periode dipakai untuk mengelompokkan transaksi."
     onClose={onClose}
   >
-    {visible ? (
-      <PeriodForm
-        key={period?.id ?? 'new'}
-        period={period}
-        defaultSortOrder={defaultSortOrder}
-        isSubmitting={isSubmitting}
-        onSubmit={onSubmit}
-      />
-    ) : null}
+    <PeriodForm
+      key={period?.id ?? 'new'}
+      period={period}
+      defaultSortOrder={defaultSortOrder}
+      isSubmitting={isSubmitting}
+      onSubmit={onSubmit}
+    />
   </BottomSheet>
 );

@@ -29,7 +29,7 @@ export const SegmentedControl = <T extends string>({
           accessibilityRole="button"
           accessibilityState={{ selected: isActive }}
           onPress={() => onChange(option.value)}
-          className={`flex-1 items-center rounded-lg py-1.5 ${
+          className={`flex-1 items-center rounded-lg py-2 ${
             isActive ? 'bg-white dark:bg-slate-900' : 'bg-transparent'
           }`}
         >

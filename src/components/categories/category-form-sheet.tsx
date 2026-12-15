@@ -101,13 +101,11 @@ export const CategoryFormSheet = ({
     }
     onClose={onClose}
   >
-    {visible ? (
-      <CategoryForm
-        key={category?.id ?? 'new'}
-        category={category}
-        isSubmitting={isSubmitting}
-        onSubmit={onSubmit}
-      />
-    ) : null}
+    <CategoryForm
+      key={category?.id ?? 'new'}
+      category={category}
+      isSubmitting={isSubmitting}
+      onSubmit={onSubmit}
+    />
   </BottomSheet>
 );

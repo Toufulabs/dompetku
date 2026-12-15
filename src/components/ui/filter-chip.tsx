@@ -12,7 +12,7 @@ export const FilterChip = ({ label, icon, isActive = false, onPress }: FilterChi
   <Pressable
     accessibilityRole="button"
     onPress={onPress}
-    className={`shrink-0 flex-row items-center gap-1 rounded-full border px-3 py-1.5 ${
+    className={`shrink-0 flex-row items-center gap-1 rounded-full border px-3.5 py-2 ${
       isActive
         ? 'border-brand-500 bg-brand-50 dark:border-brand-500 dark:bg-brand-900/40'
         : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'

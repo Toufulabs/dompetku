@@ -22,6 +22,10 @@ interface BottomSheetProps {
   children: ReactNode;
 }
 
+const OPEN_DURATION = 260;
+const CLOSE_DURATION = 200;
+const BACKDROP_OPACITY = 0.45;
+
 export const BottomSheet = ({
   visible,
   title,
@@ -32,29 +36,50 @@ export const BottomSheet = ({
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const [progress] = useState(() => new Animated.Value(0));
+  const [mounted, setMounted] = useState(visible);
+
+  if (visible && !mounted) {
+    setMounted(true);
+  }
 
   useEffect(() => {
-    if (!visible) {
-      progress.setValue(0);
+    if (visible) {
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: OPEN_DURATION,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
       return;
     }
-    progress.setValue(0);
+
+    if (!mounted) return;
+
     Animated.timing(progress, {
-      toValue: 1,
-      duration: 280,
-      easing: Easing.out(Easing.cubic),
+      toValue: 0,
+      duration: CLOSE_DURATION,
+      easing: Easing.in(Easing.cubic),
       useNativeDriver: true,
-    }).start();
-  }, [visible, progress]);
+    }).start(({ finished }) => {
+      if (finished) {
+        setMounted(false);
+      }
+    });
+  }, [visible, mounted, progress]);
 
   const translateY = progress.interpolate({
     inputRange: [0, 1],
     outputRange: [windowHeight, 0],
   });
 
+  const backdropOpacity = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, BACKDROP_OPACITY],
+  });
+
   return (
     <Modal
-      visible={visible}
+      visible={mounted}
       transparent
       animationType="none"
       statusBarTranslucent
@@ -65,6 +90,11 @@ export const BottomSheet = ({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-end"
       >
+        <Animated.View
+          pointerEvents="none"
+          style={{ opacity: backdropOpacity }}
+          className="absolute inset-0 bg-slate-950"
+        />
         <Pressable accessibilityLabel="Tutup" className="absolute inset-0" onPress={onClose} />
         <Animated.View
           style={{ transform: [{ translateY }], paddingBottom: Math.max(insets.bottom, 14) }}
