@@ -38,8 +38,10 @@ jobs:
       - name: Samakan versi aplikasi dengan tag
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
+          VERSION_CODE=$(node -e "const [major, minor, patch] = process.argv[1].split('.').map((part) => Number.parseInt(part, 10) || 0); console.log(major * 10000 + minor * 100 + patch);" "$VERSION")
           npm pkg set version="$VERSION"
-          node -e "const fs=require('node:fs');const app=JSON.parse(fs.readFileSync('app.json','utf8'));app.expo.version=process.argv[1];fs.writeFileSync('app.json',JSON.stringify(app,null,2)+'\n');" "$VERSION"
+          node -e "const fs=require('node:fs');const app=JSON.parse(fs.readFileSync('app.json','utf8'));app.expo.version=process.argv[1];app.expo.android={...(app.expo.android??{}),versionCode:Number(process.argv[2])};app.expo.ios={...(app.expo.ios??{}),buildNumber:process.argv[2]};fs.writeFileSync('app.json',JSON.stringify(app,null,2)+'\n');" "$VERSION" "$VERSION_CODE"
+          echo "Versi aplikasi: $VERSION | versionCode/buildNumber: $VERSION_CODE"
 
       - name: Tulis .env dari GitHub secrets
         run: |
@@ -81,7 +83,15 @@ jobs:
       - name: Kumpulkan APK
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/dompetku-${GITHUB_REF_NAME}.apk"
+          OUTPUT_DIR="android/app/build/outputs/apk/release"
+          ls -lh "$OUTPUT_DIR"
+          cp "$OUTPUT_DIR/app-universal-release.apk" "dist/dompetku-${GITHUB_REF_NAME}.apk"
+          for ABI in arm64-v8a armeabi-v7a x86 x86_64; do
+            SRC="$OUTPUT_DIR/app-${ABI}-release.apk"
+            if [ -f "$SRC" ]; then
+              cp "$SRC" "dist/dompetku-${GITHUB_REF_NAME}-${ABI}.apk"
+            fi
+          done
           ls -lh dist
 
       - name: Upload artifact Android
@@ -110,8 +120,10 @@ jobs:
 #       - name: Samakan versi aplikasi dengan tag
 #         run: |
 #           VERSION="${GITHUB_REF_NAME#v}"
-#           npm pkg set version="$VERSION"
-#           node -e "const fs=require('node:fs');const app=JSON.parse(fs.readFileSync('app.json','utf8'));app.expo.version=process.argv[1];fs.writeFileSync('app.json',JSON.stringify(app,null,2)+'\n');" "$VERSION"
+#           VERSION_CODE=$(node -e "const [major, minor, patch] = process.argv[1].split('.').map((part) => Number.parseInt(part, 10) || 0); console.log(major * 10000 + minor * 100 + patch);" "$VERSION")
+#           #           npm pkg set version="$VERSION"
+#           node -e "const fs=require('node:fs');const app=JSON.parse(fs.readFileSync('app.json','utf8'));app.expo.version=process.argv[1];app.expo.android={...(app.expo.android??{}),versionCode:Number(process.argv[2])};app.expo.ios={...(app.expo.ios??{}),buildNumber:process.argv[2]};fs.writeFileSync('app.json',JSON.stringify(app,null,2)+'\n');" "$VERSION" "$VERSION_CODE"
+#           echo "Versi aplikasi: $VERSION | versionCode/buildNumber: $VERSION_CODE"
 #
 #       - name: Tulis .env dari GitHub secrets
 #         run: |
@@ -261,22 +273,34 @@ jobs:
           BASE="https://github.com/${REPO}"
           RELEASE_URL="${BASE}/releases/tag/${TAG}"
           APK_URL="${BASE}/releases/download/${TAG}/dompetku-${TAG}.apk"
+          ARM64_URL="${BASE}/releases/download/${TAG}/dompetku-${TAG}-arm64-v8a.apk"
+          ARMV7_URL="${BASE}/releases/download/${TAG}/dompetku-${TAG}-armeabi-v7a.apk"
           LOGO_URL="https://raw.githubusercontent.com/${REPO}/${TAG}/assets/images/logo.png"
 
           HAS_APK=false
           if [ -f "dist/dompetku-${TAG}.apk" ]; then HAS_APK=true; fi
+          HAS_ARM64=false
+          if [ -f "dist/dompetku-${TAG}-arm64-v8a.apk" ]; then HAS_ARM64=true; fi
+          HAS_ARMV7=false
+          if [ -f "dist/dompetku-${TAG}-armeabi-v7a.apk" ]; then HAS_ARMV7=true; fi
 
           PAYLOAD=$(jq -n \
             --arg tag "$TAG" \
             --arg repo "$REPO" \
             --arg release "$RELEASE_URL" \
             --arg apk "$APK_URL" \
+            --arg arm64 "$ARM64_URL" \
+            --arg armv7 "$ARMV7_URL" \
             --arg logo "$LOGO_URL" \
             --argjson hasApk "$HAS_APK" \
+            --argjson hasArm64 "$HAS_ARM64" \
+            --argjson hasArmv7 "$HAS_ARMV7" \
             --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
             (
               [
-                (if $hasApk then ("**[ Android · APK ](" + $apk + ")**") else empty end),
+                (if $hasApk then ("**[ Android · Universal ](" + $apk + ")**") else empty end),
+                (if $hasArm64 then ("[ arm64-v8a ](" + $arm64 + ")") else empty end),
+                (if $hasArmv7 then ("[ armeabi-v7a ](" + $armv7 + ")") else empty end),
                 ("[ Semua file ](" + $release + ")")
               ] | join("   ·   ")
             ) as $links |
