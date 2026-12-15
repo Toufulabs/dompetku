@@ -2,9 +2,10 @@ import '@/assets/css/nativewind.css';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { ConfirmDialogHost } from '@/components/ui/confirm-dialog-host';
 import { ToastHost } from '@/components/ui/toast-host';
-import { useAuthBootstrap } from '@/hooks/use-auth';
+import { useAuthBootstrap, useAuthReady } from '@/hooks/use-auth';
 import { useIsDarkMode, useThemeSync } from '@/hooks/use-theme';
 import { Palette } from '@/lib/theme';
 import { AppProviders } from '@/providers/app-providers';
@@ -15,7 +16,16 @@ SplashScreen.setOptions({ duration: 300, fade: true });
 const AppShell = () => {
   useAuthBootstrap();
   useThemeSync();
+  const isReady = useAuthReady();
   const isDark = useIsDarkMode();
+
+  useEffect(() => {
+    if (!isReady) return;
+    const frame = requestAnimationFrame(() => {
+      void SplashScreen.hideAsync();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isReady]);
 
   return (
     <>
