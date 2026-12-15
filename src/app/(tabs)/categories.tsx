@@ -69,7 +69,6 @@ const CategoriesScreen = () => {
       }
       setCategorySheetVisible(false);
     } catch {
-      // Toast sudah tampil dari hook.
     }
   };
 
@@ -84,7 +83,6 @@ const CategoriesScreen = () => {
     try {
       await deleteCategory.mutateAsync(category.id);
     } catch {
-      // Toast sudah tampil dari hook.
     }
   };
 
@@ -107,7 +105,6 @@ const CategoriesScreen = () => {
       }
       setPeriodSheetVisible(false);
     } catch {
-      // Toast sudah tampil dari hook.
     }
   };
 
@@ -122,7 +119,6 @@ const CategoriesScreen = () => {
     try {
       await deletePeriod.mutateAsync(period.id);
     } catch {
-      // Toast sudah tampil dari hook.
     }
   };
 

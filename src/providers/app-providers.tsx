@@ -7,7 +7,6 @@ interface AppProvidersProps {
   children: ReactNode;
 }
 
-/** Provider global: cache TanStack Query + area aman layar. */
 export const AppProviders = ({ children }: AppProvidersProps) => (
   <QueryClientProvider client={queryClient}>
     <SafeAreaProvider>{children}</SafeAreaProvider>

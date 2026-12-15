@@ -12,7 +12,6 @@ interface SegmentedControlProps<T extends string> {
   className?: string;
 }
 
-/** Pengganti SegmentedButton Material: dua/tiga pilihan dalam satu pill. */
 export const SegmentedControl = <T extends string>({
   options,
   value,

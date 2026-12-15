@@ -16,7 +16,6 @@ export const usePeriods = () => {
   });
 };
 
-/** Invalidasi daftar periode setelah create/update/delete. */
 const useInvalidatePeriods = () => {
   const queryClient = useQueryClient();
   const userId = useAuthStore((state) => state.user?.id ?? null);

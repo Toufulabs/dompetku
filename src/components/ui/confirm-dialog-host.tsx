@@ -1,10 +1,6 @@
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useConfirmStore } from '@/stores/confirm-store';
 
-/**
- * Host dialog konfirmasi dari store.
- * Pemakaian: `if (await confirm({ title, message, destructive: true })) { ... }`
- */
 export const ConfirmDialogHost = () => {
   const options = useConfirmStore((state) => state.options);
   const resolve = useConfirmStore((state) => state.resolve);

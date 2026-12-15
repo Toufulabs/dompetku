@@ -11,7 +11,6 @@ interface CategoryBreakdownProps {
   summary: MonthlySummary;
 }
 
-/** Donut + rincian pengeluaran per kategori. */
 export const CategoryBreakdown = ({ summary }: CategoryBreakdownProps) => {
   if (summary.totalExpenses === 0) {
     return (

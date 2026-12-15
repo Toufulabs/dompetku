@@ -10,7 +10,6 @@ interface TransactionItemProps {
   onPress?: () => void;
 }
 
-/** Baris transaksi reusable (dipakai dashboard, riwayat, laporan). */
 export const TransactionItem = ({ transaction, category, onPress }: TransactionItemProps) => {
   const isIncome = transaction.type === 'income';
   const accent = isIncome ? '#16A34A' : (category?.color ?? '#64748B');

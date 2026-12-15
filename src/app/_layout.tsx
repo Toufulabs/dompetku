@@ -8,7 +8,6 @@ import { useIsDarkMode, useThemeSync } from '@/hooks/use-theme';
 import { Palette } from '@/lib/theme';
 import { AppProviders } from '@/providers/app-providers';
 
-/** Isi aplikasi: bootstrap sesi, tema, lalu stack navigasi global. */
 const AppShell = () => {
   useAuthBootstrap();
   useThemeSync();

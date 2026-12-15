@@ -11,7 +11,6 @@ interface AmountFieldProps {
   autoFocus?: boolean;
 }
 
-/** Input nominal Rupiah: hanya digit, otomatis diberi pemisah ribuan. */
 export const AmountField = ({
   value,
   onChange,

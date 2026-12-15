@@ -6,10 +6,6 @@ import { calculateMonthlySummary } from '@/lib/finance/summary';
 import { useSelectedPeriodStore } from '@/stores/selected-period-store';
 import type { MonthlySummary } from '@/types';
 
-/**
- * Periode aktif: pilihan pengguna, atau periode pertama bila belum dipilih.
- * Menyimpan pilihan ke store supaya dashboard & laporan tetap sinkron.
- */
 export const useActivePeriod = () => {
   const periodsQuery = usePeriods();
   const periodId = useSelectedPeriodStore((state) => state.periodId);
@@ -41,7 +37,6 @@ interface MonthlySummaryResult {
   refetch: () => void;
 }
 
-/** Ringkasan satu periode beserta daftar transaksinya. */
 export const useMonthlySummary = (periodId: string | null): MonthlySummaryResult => {
   const transactionsQuery = useTransactions({ periodId }, { enabled: Boolean(periodId) });
   const categoriesQuery = useCategories();

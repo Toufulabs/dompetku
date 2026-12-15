@@ -8,7 +8,6 @@ interface StatCardsProps {
   totalExpenses: number;
 }
 
-/** Dua kartu ringkas pemasukan & pengeluaran. */
 export const StatCards = ({ totalIncome, totalExpenses }: StatCardsProps) => (
   <View className="flex-row gap-3 px-5">
     <Card className="flex-1 p-4">

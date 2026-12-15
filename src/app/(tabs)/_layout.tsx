@@ -4,13 +4,11 @@ import { useAuthReady, useCurrentUser } from '@/hooks/use-auth';
 import { useIsDarkMode } from '@/hooks/use-theme';
 import { Palette } from '@/lib/theme';
 
-/** Empat menu utama dengan tab bar mengambang. */
 const TabsLayout = () => {
   const isDark = useIsDarkMode();
   const isReady = useAuthReady();
   const user = useCurrentUser();
 
-  // Halaman bertab hanya untuk pengguna yang sudah login.
   if (!isReady) return null;
   if (!user) return <Redirect href="/login" />;
 

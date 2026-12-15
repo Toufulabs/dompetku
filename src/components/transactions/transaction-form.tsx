@@ -22,7 +22,6 @@ import { confirm } from '@/stores/confirm-store';
 import type { Transaction, TransactionInput, TransactionType } from '@/types';
 
 interface TransactionFormProps {
-  /** Diisi saat mode edit. */
   transaction?: Transaction | null;
 }
 
@@ -31,7 +30,6 @@ const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
   { value: 'income', label: 'Pemasukan' },
 ];
 
-/** Form tambah/edit transaksi; dipakai dua route sekaligus. */
 export const TransactionForm = ({ transaction }: TransactionFormProps) => {
   const router = useRouter();
   const isEditing = Boolean(transaction);
@@ -60,7 +58,6 @@ export const TransactionForm = ({ transaction }: TransactionFormProps) => {
     [categories, type],
   );
 
-  // Periode mengikuti pilihan pengguna, atau periode aktif di dashboard.
   const resolvedPeriodId = periodId ?? activePeriod?.id ?? null;
   const selectedCategory = categories.find((category) => category.id === categoryId) ?? null;
   const selectedPeriod = periods.find((period) => period.id === resolvedPeriodId) ?? null;
@@ -95,7 +92,6 @@ export const TransactionForm = ({ transaction }: TransactionFormProps) => {
       }
       router.back();
     } catch {
-      // Pesan kegagalan sudah ditampilkan lewat toast di hook.
     }
   };
 
@@ -113,7 +109,6 @@ export const TransactionForm = ({ transaction }: TransactionFormProps) => {
       await deleteTransaction.mutateAsync(transaction.id);
       router.back();
     } catch {
-      // Ditangani toast.
     }
   };
 
@@ -129,7 +124,6 @@ export const TransactionForm = ({ transaction }: TransactionFormProps) => {
           value={type}
           onChange={(nextType) => {
             setType(nextType);
-            // Kategori selalu dipilih ulang karena daftarnya per tipe.
             setCategoryId(null);
           }}
         />

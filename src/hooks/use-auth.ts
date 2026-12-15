@@ -7,16 +7,10 @@ import { useSelectedPeriodStore } from '@/stores/selected-period-store';
 import { showToast } from '@/stores/toast-store';
 import type { AuthUser } from '@/types';
 
-/** User yang sedang login (null saat belum/tidak login). */
 export const useCurrentUser = (): AuthUser | null => useAuthStore((state) => state.user);
 
-/** Sesi tersimpan selesai dibaca atau belum. Dipakai untuk menahan splash. */
 export const useAuthReady = (): boolean => useAuthStore((state) => state.isReady);
 
-/**
- * Dipasang sekali di root layout: memulihkan sesi dari storage lalu
- * mengikuti setiap perubahan status login.
- */
 export const useAuthBootstrap = (): void => {
   const setUser = useAuthStore((state) => state.setUser);
   const setReady = useAuthStore((state) => state.setReady);
@@ -49,7 +43,6 @@ export const useAuthBootstrap = (): void => {
   }, [setUser, setReady, resetPeriod]);
 };
 
-/** Login Google; error "dibatalkan" tidak ditampilkan sebagai kegagalan. */
 export const useSignIn = () => {
   const queryClient = useQueryClient();
   const setUser = useAuthStore((state) => state.setUser);

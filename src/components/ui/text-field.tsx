@@ -11,7 +11,6 @@ interface TextFieldProps extends TextInputProps {
   containerClassName?: string;
 }
 
-/** Input teks dengan label, ikon, dan pesan error bawaan. */
 export const TextField = ({
   label,
   error,

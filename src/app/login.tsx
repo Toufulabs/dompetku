@@ -1,13 +1,13 @@
-import logo from '@/assets/images/logo.png';
-import { Button } from '@/components/ui/button';
-import { useCurrentUser, useSignIn } from '@/hooks/use-auth';
-import { useIsDarkMode } from '@/hooks/use-theme';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import logo from '@/assets/images/logo.png';
+import { Button } from '@/components/ui/button';
+import { useCurrentUser, useSignIn } from '@/hooks/use-auth';
+import { useIsDarkMode } from '@/hooks/use-theme';
 
 const FEATURES = [
   { icon: 'wallet-outline', label: 'Catat pemasukan & pengeluaran harian' },
@@ -21,7 +21,6 @@ const LoginScreen = () => {
   const user = useCurrentUser();
   const isDark = useIsDarkMode();
 
-  // Setelah OAuth berhasil (atau kalau sesi masih aktif), masuk dashboard.
   useEffect(() => {
     if (user) router.replace('/dashboard');
   }, [user, router]);

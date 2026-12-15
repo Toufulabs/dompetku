@@ -8,7 +8,6 @@ const CATEGORY_DELETE_MESSAGES = {
   '23503': 'Kategori masih dipakai transaksi sehingga tidak bisa dihapus.',
 };
 
-/** Baris PostgREST -> objek domain. */
 export const toCategory = (row: CategoryRow): Category => ({
   id: row.id,
   userId: row.user_id,
@@ -19,7 +18,6 @@ export const toCategory = (row: CategoryRow): Category => ({
   isSystem: row.user_id === null,
 });
 
-/** Kategori bawaan sistem + kategori milik pengguna, urut nama. */
 const list = async (userId: string): Promise<Category[]> => {
   const { data, error } = await supabase
     .from(TABLE)

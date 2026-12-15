@@ -16,7 +16,6 @@ interface ToastState {
 
 let toastCounter = 0;
 
-/** Pengganti SnackBar: satu toast aktif, dipanggil dari mana saja. */
 export const useToastStore = create<ToastState>((set) => ({
   current: null,
   show: (message, variant = 'info') => {

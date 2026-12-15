@@ -4,10 +4,6 @@ import { useColorScheme as useSystemColorScheme } from 'react-native';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import type { ThemeMode } from '@/types';
 
-/**
- * Menerapkan preferensi tema ke NativeWind (strategi `darkMode: 'class'`).
- * Dipanggil sekali di root layout.
- */
 export const useThemeSync = (): ThemeMode => {
   const themeMode = usePreferencesStore((state) => state.themeMode);
 
@@ -18,7 +14,6 @@ export const useThemeSync = (): ThemeMode => {
   return themeMode;
 };
 
-/** Apakah tampilan sekarang benar-benar gelap (termasuk mode "system"). */
 export const useIsDarkMode = (): boolean => {
   const themeMode = usePreferencesStore((state) => state.themeMode);
   const systemScheme = useSystemColorScheme();

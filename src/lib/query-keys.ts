@@ -1,9 +1,5 @@
 import type { TransactionFilter } from '@/types';
 
-/**
- * Semua query key dikumpulkan di sini supaya invalidasi cache konsisten
- * dan tidak ada key yang "nyasar" di dalam komponen.
- */
 export const queryKeys = {
   categories: {
     all: ['categories'] as const,

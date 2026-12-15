@@ -21,7 +21,6 @@ interface PeriodFormProps {
   onSubmit: (input: PeriodInput) => void;
 }
 
-/** Isi form; dipasang ulang setiap sheet dibuka supaya nilainya segar. */
 const PeriodForm = ({ period, defaultSortOrder, isSubmitting, onSubmit }: PeriodFormProps) => {
   const [name, setName] = useState(period?.name ?? '');
   const [order, setOrder] = useState(String(period?.sortOrder ?? defaultSortOrder));
@@ -80,7 +79,6 @@ const PeriodForm = ({ period, defaultSortOrder, isSubmitting, onSubmit }: Period
   );
 };
 
-/** Form tambah/edit periode. */
 export const PeriodFormSheet = ({
   visible,
   period,

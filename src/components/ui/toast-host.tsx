@@ -11,7 +11,6 @@ const VARIANT_STYLE: Record<ToastVariant, { container: string; icon: keyof typeo
   info: { container: 'bg-slate-800', icon: 'information-circle', color: '#FFFFFF' },
 };
 
-/** Menampilkan satu toast di atas layar; dipasang sekali di root layout. */
 export const ToastHost = () => {
   const current = useToastStore((state) => state.current);
   const hide = useToastStore((state) => state.hide);

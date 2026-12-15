@@ -2,7 +2,6 @@ import type { Category, CategoryExpense, MonthlySummary, Transaction } from '@/t
 
 export const UNCATEGORIZED_ID = 'uncategorized';
 
-/** Persentase sebuah nominal terhadap total pengeluaran (0 bila total 0). */
 export const percentageOfTotal = (amount: number, total: number): number =>
   total > 0 ? amount / total : 0;
 
@@ -13,10 +12,6 @@ interface CalculateSummaryArgs {
   categories: Category[];
 }
 
-/**
- * Menghitung ringkasan satu periode dari transaksi yang sudah diambil.
- * Sengaja pure function supaya gampang dites dan bisa dipakai di mana saja.
- */
 export const calculateMonthlySummary = ({
   periodId,
   periodName,

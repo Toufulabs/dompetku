@@ -5,7 +5,6 @@ import { supabase } from '@/lib/supabase';
 import type { AuthUser } from '@/types';
 import type { User } from '@supabase/supabase-js';
 
-/** User Supabase -> bentuk yang dipakai UI (metadata Google ikut dibaca). */
 export const toAuthUser = (user: User | null): AuthUser | null => {
   if (!user) return null;
   const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
@@ -21,7 +20,6 @@ export const toAuthUser = (user: User | null): AuthUser | null => {
   };
 };
 
-/** Ambil parameter dari query string maupun fragment (#access_token=...). */
 const extractParam = (url: string, key: string): string | null => {
   const parsed = new URL(url);
   const fromQuery = parsed.searchParams.get(key);
@@ -40,10 +38,6 @@ const ensureUser = async (): Promise<AuthUser> => {
   return user;
 };
 
-/**
- * Login Google lewat browser sistem (PKCE).
- * Alurnya: buat URL OAuth -> buka auth session -> tukar `code` jadi sesi Supabase.
- */
 const signInWithGoogle = async (): Promise<AuthUser> => {
   const redirectTo = getOAuthCallbackUrl();
 
@@ -59,8 +53,6 @@ const signInWithGoogle = async (): Promise<AuthUser> => {
   if (error) throw toApiError(error);
   if (!data.url) throw new ApiError('URL login Google tidak tersedia.', 500, 'no_oauth_url');
 
-  // Android: siapkan Chrome Custom Tab lebih dulu supaya halaman Google
-  // tidak menggantung saat tab dibuka dalam keadaan dingin.
   await WebBrowser.warmUpAsync().catch(() => undefined);
 
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
@@ -72,7 +64,6 @@ const signInWithGoogle = async (): Promise<AuthUser> => {
     throw new ApiError('Login tidak selesai. Silakan ulangi.', 400, 'oauth_incomplete');
   }
 
-  // Supabase bisa mengirim error lewat query/hash kalau provider menolak.
   const providerError = extractParam(result.url, 'error_description') ?? extractParam(result.url, 'error');
   if (providerError) {
     throw new ApiError(decodeURIComponent(providerError.replace(/\+/g, ' ')), 400, 'oauth_error');
@@ -85,12 +76,9 @@ const signInWithGoogle = async (): Promise<AuthUser> => {
     return ensureUser();
   }
 
-  // Sebagian penyedia mengembalikan token langsung di fragment.
   const accessToken = extractParam(result.url, 'access_token');
   const refreshToken = extractParam(result.url, 'refresh_token');
   if (!accessToken || !refreshToken) {
-    // Penyebab paling sering: URL callback belum masuk allow list Supabase,
-    // sehingga Supabase mengalihkan ke Site URL tanpa parameter sesi.
     throw new ApiError(
       `Login tidak mengembalikan sesi. Daftarkan URL "${redirectTo}" di Supabase → Authentication → URL Configuration → Redirect URLs.`,
       400,
@@ -116,7 +104,6 @@ const getCurrentUser = async (): Promise<AuthUser | null> => {
   return toAuthUser(data.session?.user ?? null);
 };
 
-/** Dipakai store auth untuk ikut perubahan sesi (restore, login, logout). */
 const onAuthStateChange = (callback: (user: AuthUser | null) => void) => {
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
     callback(toAuthUser(session?.user ?? null));

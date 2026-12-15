@@ -14,7 +14,6 @@ interface DonutChartProps {
   children?: ReactNode;
 }
 
-/** Donut chart ringan berbasis SVG (pengganti fl_chart PieChart). */
 export const DonutChart = ({ slices, size = 160, thickness = 20, children }: DonutChartProps) => {
   const radius = (size - thickness) / 2;
   const circumference = 2 * Math.PI * radius;

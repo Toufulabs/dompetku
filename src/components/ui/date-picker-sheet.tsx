@@ -18,7 +18,6 @@ interface CalendarProps {
   onClose: () => void;
 }
 
-/** Grid kalender; state bulan dimulai dari tanggal terpilih saat dibuka. */
 const Calendar = ({ value, onSelect, onClose }: CalendarProps) => {
   const [viewYear, setViewYear] = useState(value.getFullYear());
   const [viewMonth, setViewMonth] = useState(value.getMonth());
@@ -134,7 +133,6 @@ const Calendar = ({ value, onSelect, onClose }: CalendarProps) => {
   );
 };
 
-/** Kalender sederhana (tanpa dependensi native) untuk memilih tanggal. */
 export const DatePickerSheet = ({ visible, value, onSelect, onClose }: DatePickerSheetProps) => (
   <BottomSheet
     visible={visible}

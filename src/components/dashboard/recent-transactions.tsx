@@ -13,7 +13,6 @@ interface RecentTransactionsProps {
   limit?: number;
 }
 
-/** Lima transaksi terakhir pada periode aktif. */
 export const RecentTransactions = ({
   transactions,
   categories,

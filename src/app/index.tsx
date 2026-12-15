@@ -3,10 +3,8 @@ import { useEffect, useState } from 'react';
 import { SplashView } from '@/components/ui/splash-view';
 import { useAuthReady, useCurrentUser } from '@/hooks/use-auth';
 
-/** Lama splash ditahan supaya animasi logo tidak terpotong. */
 const SPLASH_MIN_MS = 1400;
 
-/** Gerbang awal: tampilkan splash, lalu arahkan ke login atau dashboard. */
 const IndexScreen = () => {
   const isReady = useAuthReady();
   const user = useCurrentUser();

@@ -6,11 +6,6 @@ import { Screen } from '@/components/ui/screen';
 import { LoadingState } from '@/components/ui/states';
 import { supabase } from '@/lib/supabase';
 
-/**
- * Titik masuk deep link OAuth (exp://host/--/auth/callback?code=...).
- * Dibutuhkan saat Expo Go membuka ulang aplikasi dari browser, sehingga
- * pertukaran `code` tidak tertangkap oleh promise openAuthSessionAsync.
- */
 const AuthCallbackScreen = () => {
   const router = useRouter();
   const params = useLocalSearchParams<{ code?: string; error_description?: string }>();

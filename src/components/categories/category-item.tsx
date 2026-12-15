@@ -55,7 +55,6 @@ export const CategoryItem = ({ category, onEdit, onDelete }: CategoryItemProps) 
       </Pressable>
 
       {category.isSystem ? (
-        // Slot kosong: menjaga posisi ikon edit tetap sejajar di semua baris.
         <View className="h-9 w-9" />
       ) : (
         <Pressable

@@ -16,7 +16,6 @@ const TAB_META: Record<string, TabMeta> = {
   settings: { label: 'Akun', icon: 'settings-outline', activeIcon: 'settings' },
 };
 
-/** Tab bar mengambang: ikon + label kecil, item aktif diberi latar pil. */
 export const AppTabBar = ({ state, navigateToTab, insets }: BottomTabBarProps) => (
   <View
     style={[CardShadow, { bottom: Math.max(insets.bottom, TabBarBottomOffset), height: TabBarHeight }]}

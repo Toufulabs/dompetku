@@ -1,7 +1,4 @@
-/** @type {import('tailwindcss').Config} */
 module.exports = {
-  // `class` dipakai supaya skema warna bisa diganti manual lewat colorScheme.set()
-  // dari NativeWind (bukan hanya mengikuti tema perangkat).
   darkMode: 'class',
   content: ['./src/**/*.{js,jsx,ts,tsx}', './assets/**/*.css'],
   presets: [require('nativewind/preset')],

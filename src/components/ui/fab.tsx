@@ -10,7 +10,6 @@ interface FabProps {
   accessibilityLabel: string;
 }
 
-/** Tombol aksi mengambang, selalu berada di atas tab bar dengan jarak tetap. */
 export const Fab = ({ onPress, label, icon = 'add', accessibilityLabel }: FabProps) => {
   const insets = useSafeAreaInsets();
   const bottom = Math.max(insets.bottom, TabBarBottomOffset) + TabBarHeight + 24;

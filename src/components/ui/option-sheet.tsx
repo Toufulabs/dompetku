@@ -3,7 +3,6 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 export interface SheetOption {
-  /** null dipakai untuk pilihan "semua". */
   value: string | null;
   label: string;
 }
@@ -17,7 +16,6 @@ interface OptionSheetProps {
   onClose: () => void;
 }
 
-/** Daftar pilihan tunggal di dalam bottom sheet. */
 export const OptionSheet = ({
   visible,
   title,

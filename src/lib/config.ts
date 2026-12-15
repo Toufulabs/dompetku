@@ -1,8 +1,3 @@
-/**
- * Konfigurasi client yang dibaca dari environment (EXPO_PUBLIC_*).
- * Nilainya bukan rahasia: tetap terbundel di aplikasi, proteksi data
- * sepenuhnya bergantung pada RLS Supabase.
- */
 export const AppConfig = {
   appName: 'Dompetku',
   scheme: 'dompetkurn',
@@ -15,9 +10,5 @@ export const AppConfig = {
     '',
 } as const;
 
-/**
- * Supabase hanya bisa dipakai kalau URL dan key sudah diisi.
- * Dipakai UI untuk menampilkan panduan setup, bukan untuk menyembunyikan error.
- */
 export const isSupabaseConfigured =
   AppConfig.supabaseUrl.startsWith('http') && AppConfig.supabaseKey.length > 20;

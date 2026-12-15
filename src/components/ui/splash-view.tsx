@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import logo from '@/assets/images/logo.png';
 
-/** Logo aplikasi dengan animasi fade + scale; dipakai saat aplikasi dibuka. */
 export const SplashView = () => {
   const [progress] = useState(() => new Animated.Value(0));
 

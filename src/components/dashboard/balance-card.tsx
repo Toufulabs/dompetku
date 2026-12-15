@@ -9,7 +9,6 @@ interface BalanceCardProps {
   periodName: string | null;
 }
 
-/** Kartu utama saldo periode: fokus utama dashboard & laporan. */
 export const BalanceCard = ({
   balance,
   totalIncome,

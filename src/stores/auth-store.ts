@@ -3,7 +3,6 @@ import type { AuthUser } from '@/types';
 
 interface AuthState {
   user: AuthUser | null;
-  /** false selama sesi tersimpan masih dibaca dari storage. */
   isReady: boolean;
   setUser: (user: AuthUser | null) => void;
   setReady: (isReady: boolean) => void;

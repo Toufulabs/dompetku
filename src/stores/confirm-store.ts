@@ -15,10 +15,6 @@ interface ConfirmState {
   resolve: (confirmed: boolean) => void;
 }
 
-/**
- * Dialog konfirmasi berbasis store supaya bisa dipanggil imperatif:
- * `if (await confirm({ title, message, destructive: true })) { ... }`
- */
 export const useConfirmStore = create<ConfirmState>((set, get) => ({
   options: null,
   resolver: null,

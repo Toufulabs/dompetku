@@ -1,7 +1,6 @@
 import { View } from 'react-native';
 
 interface ProgressBarProps {
-  /** Rasio 0..1. */
   value: number;
   color: string;
   className?: string;

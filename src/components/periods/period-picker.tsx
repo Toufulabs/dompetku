@@ -7,7 +7,6 @@ interface PeriodPickerProps {
   onSelect: (periodId: string) => void;
 }
 
-/** Pemilih periode berbentuk pill horizontal. */
 export const PeriodPicker = ({ periods, activeId, onSelect }: PeriodPickerProps) => (
   <ScrollView
     horizontal

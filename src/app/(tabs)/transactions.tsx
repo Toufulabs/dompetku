@@ -37,7 +37,6 @@ const TransactionsScreen = () => {
   const [ascending, setAscending] = useState(false);
   const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
 
-  // Pencarian ditahan sebentar supaya tidak memanggil server tiap ketukan.
   useEffect(() => {
     const timeout = setTimeout(() => setDebouncedSearch(search), 350);
     return () => clearTimeout(timeout);

@@ -3,14 +3,6 @@ import { ApiError, NETWORK_ERROR_MESSAGE, OFFLINE_MESSAGE, apiErrorFromPayload }
 import { supabase } from '@/lib/supabase';
 import type { ApiRequestOptions, ApiErrorPayload, HttpMethod, QueryParams } from '@/types';
 
-/**
- * Wrapper fetch kecil untuk REST API di luar Supabase
- * (mis. backend tambahan di EXPO_PUBLIC_API_BASE_URL).
- *
- * Semua pemanggilan ikut menyisipkan access token Supabase sebagai Bearer,
- * punya batas waktu, dan melempar `ApiError` dengan pesan bahasa Indonesia.
- * Data Supabase sendiri tetap lewat supabase-js di folder `services`.
- */
 const buildUrl = (path: string, params?: QueryParams): string => {
   const base = AppConfig.apiBaseUrl.replace(/\/$/, '');
   const url = `${base}${path.startsWith('/') ? path : `/${path}`}`;

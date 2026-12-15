@@ -26,7 +26,6 @@ const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
   { value: 'income', label: 'Pemasukan' },
 ];
 
-/** Isi form; dipasang ulang (remount) setiap sheet dibuka agar state bersih. */
 const CategoryForm = ({ category, isSubmitting, onSubmit }: CategoryFormProps) => {
   const [name, setName] = useState(category?.name ?? '');
   const [type, setType] = useState<TransactionType>(category?.type ?? 'expense');
@@ -85,7 +84,6 @@ const CategoryForm = ({ category, isSubmitting, onSubmit }: CategoryFormProps) =
   );
 };
 
-/** Form tambah/edit kategori. */
 export const CategoryFormSheet = ({
   visible,
   category,

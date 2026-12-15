@@ -8,7 +8,6 @@ interface PreferencesState {
   setThemeMode: (mode: ThemeMode) => void;
 }
 
-/** Preferensi pengguna (tema) yang disimpan di AsyncStorage. */
 export const usePreferencesStore = create<PreferencesState>()(
   persist(
     (set) => ({

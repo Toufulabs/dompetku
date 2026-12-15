@@ -1,4 +1,3 @@
-// https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
@@ -8,9 +7,6 @@ module.exports = defineConfig([
     ignores: ['dist/*'],
   },
   {
-    // Standar urutan import proyek:
-    // 1) import efek samping (CSS) 2) library 3) modul lokal '@/…'
-    // 4) modul relatif 5) terakhir import khusus tipe.
     files: ['**/*.{ts,tsx}'],
     rules: {
       'import/order': [

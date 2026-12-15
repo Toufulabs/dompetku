@@ -93,7 +93,6 @@ interface IconButtonProps {
   variant?: 'plain' | 'surface' | 'danger';
 }
 
-/** Tombol ikon kecil untuk header / aksi baris. */
 export const IconButton = ({
   icon,
   onPress,

@@ -22,12 +22,6 @@ interface BottomSheetProps {
   children: ReactNode;
 }
 
-/**
- * Sheet dari bawah untuk semua form & pemilih.
- * Tanpa backdrop gelap: area di luar sheet tetap bisa diketuk untuk menutup,
- * dan sheet meluncur naik dengan animasi sendiri (lebih halus daripada
- * animationType="slide" bawaan Modal yang menggeser seluruh layar sekaligus).
- */
 export const BottomSheet = ({
   visible,
   title,

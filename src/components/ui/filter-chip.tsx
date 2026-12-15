@@ -8,7 +8,6 @@ interface FilterChipProps {
   onPress: () => void;
 }
 
-/** Chip pembuka pilihan filter (periode, kategori, tipe). */
 export const FilterChip = ({ label, icon, isActive = false, onPress }: FilterChipProps) => (
   <Pressable
     accessibilityRole="button"

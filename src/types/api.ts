@@ -8,13 +8,10 @@ export interface ApiRequestOptions {
   params?: QueryParams;
   headers?: Record<string, string>;
   signal?: AbortSignal;
-  /** Batas waktu request dalam milidetik (default dari AppConfig). */
   timeoutMs?: number;
-  /** Sisipkan access token Supabase sebagai Bearer (default true). */
   withAuth?: boolean;
 }
 
-/** Bentuk error yang diharapkan dari server REST. */
 export interface ApiErrorPayload {
   message?: string;
   code?: string;

@@ -1,7 +1,5 @@
-/** Tipe transaksi & kategori, sepadan dengan enum Postgres `transaction_type`. */
 export type TransactionType = 'income' | 'expense';
 
-/** Preferensi tema yang dipilih pengguna. */
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 export interface AuthUser {
@@ -11,7 +9,6 @@ export interface AuthUser {
   avatarUrl: string | null;
 }
 
-/** Baris mentah tabel `categories` (snake_case dari PostgREST). */
 export interface CategoryRow {
   id: string;
   user_id: string | null;
@@ -21,7 +18,6 @@ export interface CategoryRow {
   color: string;
 }
 
-/** Kategori sudah dipetakan ke bentuk domain (camelCase). */
 export interface Category {
   id: string;
   userId: string | null;
@@ -29,7 +25,6 @@ export interface Category {
   type: TransactionType;
   icon: string;
   color: string;
-  /** Kategori bawaan sistem (user_id null) tidak boleh dihapus. */
   isSystem: boolean;
 }
 
@@ -40,7 +35,6 @@ export interface CategoryInput {
   icon?: string;
 }
 
-/** Baris mentah tabel `transactions`. */
 export interface TransactionRow {
   id: string;
   user_id: string;
@@ -61,7 +55,6 @@ export interface Transaction {
   categoryId: string | null;
   type: TransactionType;
   description: string;
-  /** Nominal Rupiah bulat (kolom numeric di Supabase). */
   amount: number;
   transactionDate: Date;
   createdAt: Date;
@@ -77,7 +70,6 @@ export interface TransactionInput {
   transactionDate: Date;
 }
 
-/** Filter daftar transaksi, null/undefined berarti "semua". */
 export interface TransactionFilter {
   periodId?: string | null;
   categoryId?: string | null;
@@ -86,7 +78,6 @@ export interface TransactionFilter {
   ascending?: boolean;
 }
 
-/** Baris mentah tabel `periods`. */
 export interface PeriodRow {
   id: string;
   user_id: string;
@@ -106,7 +97,6 @@ export interface PeriodInput {
   sortOrder: number;
 }
 
-/** Total pengeluaran per kategori pada satu periode. */
 export interface CategoryExpense {
   categoryId: string;
   categoryName: string;
@@ -114,7 +104,6 @@ export interface CategoryExpense {
   amount: number;
 }
 
-/** Hasil perhitungan keuangan satu periode. */
 export interface MonthlySummary {
   periodId: string | null;
   periodName: string | null;

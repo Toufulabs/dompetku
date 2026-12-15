@@ -28,7 +28,6 @@ const fetchPeriods = async (userId: string): Promise<Period[]> => {
   return ((data ?? []) as PeriodRow[]).map(toPeriod);
 };
 
-/** Daftar periode milik pengguna; kalau kosong dibuatkan "Periode 1". */
 const list = async (userId: string): Promise<Period[]> => {
   const periods = await fetchPeriods(userId);
   if (periods.length > 0) return periods;
