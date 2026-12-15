@@ -1,5 +1,18 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## Status & catatan pengembangan
+
+Baca dan perbarui `docs/PROGRESS.md` sebelum/selesai mengerjakan tugas besar: di situ ada status fitur, keputusan teknis penting (redirect OAuth, splash, ikon, bottom sheet, keyboard, CI, secrets), dan alur rilis. Jangan mengubah keputusan di sana tanpa alasan jelas.
+
+## Lisensi & keterbukaan repo
+
+Repo ini **bukan open source kode**. Yang dibagikan secara publik hanya **aplikasi hasil build** (APK di GitHub Releases) dan dokumentasinya; kode sumber bersifat proprietary (`LICENSE`, `package.json → license: UNLICENSED`).
+
+- Jangan mengganti `LICENSE` menjadi lisensi open source (MIT/Apache/GPL) dan jangan menambahkan klaim "open source" di README/dokumen.
+- Jangan menyalin kode dari repo lain tanpa cek lisensinya, dan jangan menambah dependency yang kompatibilitas lisensinya tidak jelas.
+- Jaga dokumentasi publik (README, dokumen di `docs/`): jangan pernah menulis nilai secret, URL internal, email pribadi, atau detail keamanan.
+
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
@@ -36,14 +49,34 @@ Run lint and typecheck before declaring any task done.
 - URL tersebut wajib terdaftar di Supabase → Authentication → URL Configuration → Redirect URLs; kalau tidak, Supabase membuang sesi dan pengguna kembali ke layar login.
 - `Constants.executionEnvironment` bernilai `"bare"` di Expo Go SDK 58 — gunakan `Constants.expoGoConfig` sebagai penanda berjalan di Expo Go.
 
-## Building with EAS
+## Build & rilis (tanpa EAS)
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+Proyek ini **tidak memakai EAS** (tidak ada `eas.json`). Build dilakukan sendiri lewat
+GitHub Actions + Gradle/Xcode hasil `expo prebuild` (Continuous Native Generation).
+
+- Workflow: `.github/workflows/mobile-release.yml`, trigger push tag `v*`
+  (contoh: `git tag v1.1.3 && git push origin v1.1.3`). Tag harus semver `vX.Y.Z`;
+  versionCode Android / buildNumber iOS diturunkan otomatis: `major*10000 + minor*100 + patch`.
+- Job `build-android` (ubuntu): `expo prebuild --platform android` → `./gradlew assembleRelease`
+  (di-retry 3×) → artifact `dompetku-vX.Y.Z.apk` (universal) + `dompetku-vX.Y.Z-<abi>.apk`
+  (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) dari plugin `plugins/with-abi-splits.js`.
+  Signing release diatur plugin `plugins/with-release-signing.js` yang membaca env
+  `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`.
+- Job `build-ios` sedang di-comment (hold, belum punya Apple Developer Program).
+- Job `release`: membuat GitHub Release (nama tag + artifact) lalu mengirim notifikasi Discord
+  (`secrets.DISCORD_WEBHOOK_URL`, lampiran hanya jika ukuran ≤ `vars.DISCORD_ATTACH_LIMIT_MB`,
+  default 9 MB).
+- Jangan commit keystore/sertifikat/`.env`. Daftar lengkap secret, keputusan teknis, dan
+  status pengembangan ada di `docs/PROGRESS.md`.
+- Cek lokal sebelum push: `npx tsc --noEmit`, `npx expo lint`, dan bila perlu
+  `npx expo export -p android` atau `npx expo prebuild --platform android --no-install`
+  (hapus folder `android/` lagi setelah cek). Build Gradle lokal butuh JDK 17; JDK 27 di
+  mesin ini tidak kompatibel dengan Gradle 9.x.
 
 ## Konvensi kode proyek (wajib diikuti)
 
-Semua komentar/tag di dalam kode ditulis bahasa Indonesia (istilah teknis seperti hook, query, entity dibiarkan apa adanya).
+Kode sengaja ditulis tanpa komentar (permintaan pemilik repo). Kalau terpaksa perlu komentar/tag, tulis dalam bahasa Indonesia (istilah teknis seperti hook, query, entity dibiarkan apa adanya).
 
 ### Urutan import (ditegakkan `import/order` di `eslint.config.js`)
 
@@ -97,5 +130,6 @@ src/
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:android` locally atau build APK lewat workflow (tag `v*`). Catat beda perilaku Expo Go vs APK production di `docs/PROGRESS.md` bila menemukan (mis. keyboard/resize).
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+- Jangan menulis komentar di kode; kalau terpaksa, bahasa Indonesia. Jangan menaruh nilai secret atau URL sensitif di README/dokumen publik.

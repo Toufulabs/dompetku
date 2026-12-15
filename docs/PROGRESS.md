@@ -1,0 +1,139 @@
+# Catatan Pengembangan Dompetku
+
+Dokumen ini adalah titik serah-terima (handoff) untuk siapa pun — manusia atau AI agent —
+yang melanjutkan pengembangan repo ini. **Perbarui setiap selesai satu pekerjaan besar.**
+
+## Ringkasan
+
+Dompetku adalah aplikasi mobile pencatat pemasukan/pengeluaran bulanan (multi-periode)
+yang dibangun dengan Expo SDK 58 (React Native) + TypeScript, styling NativeWind v4,
+data di Supabase (Auth Google OAuth + Postgres dengan RLS).
+
+- Versi aplikasi: lihat `package.json` (`APP_VERSION` di `src/lib/app-info.ts` membaca dari situ).
+- Pasangan native: `android.package` = `ios.bundleIdentifier` = `com.dompetku.app`, scheme `dompetkurn`.
+- Nama Supabase project `dompetku` (ref di `.env` lokal, jangan ditulis di repo).
+
+## Keterbukaan repo & lisensi
+
+- Repo publik ini **bukan open source kode**: yang dibagikan hanya aplikasi hasil
+  build (APK di GitHub Releases) + dokumentasi. Kode sumber proprietary
+  (lihat `LICENSE`; `package.json → license: UNLICENSED`).
+- `LICENSE` lama (MIT milik Expo dari template) sudah diganti. Catatan: commit lama
+  di riwayat git masih memuat file MIT tersebut — GitHub mendeteksi lisensi dari file
+  terbaru, tapi kalau mau benar-benar bersih perlu rewrite history (sama seperti
+  commit yang menyebut Flutter).
+- Jangan menambah lisensi open source (MIT/Apache/GPL) atau klaim "open source" di
+  README/dokumen. Jangan pernah menulis nilai secret/email/URL internal di dokumen publik.
+
+
+## Status terakhir
+
+- Tag/versi terakhir yang ter-build: `v1.2.5` (`37eff7e`); CI Android + notifikasi Discord aktif, iOS dihold.
+- Belum di-commit saat catatan ini diperbarui: ABI split (`plugins/with-abi-splits.js`,
+  `app.json`, `.github/workflows/mobile-release.yml`), `docs/PROGRESS.md`, pembaruan `AGENTS.md`.
+- ABI split belum terverifikasi lewat build Gradle nyata (JDK lokal tidak cocok dengan
+  Gradle 9.4.1) — cek output `app-universal-release.apk` + `app-<abi>-release.apk` di tag berikutnya.
+
+## Yang sudah selesai
+
+- **Auth**: login Google lewat `expo-web-browser` (`openAuthSessionAsync`), deep link
+  `/auth/callback` menukar `code` → sesi. Bootstrap sesi di `useAuthBootstrap`, guard
+  redirect di `index.tsx` (ke `/dashboard` atau `/login`) dan `(tabs)/_layout.tsx`.
+- **Beranda**: sapaan + logo di header, `PeriodPicker` horizontal (auto-scroll ke periode aktif),
+  `BalanceCard`, `StatCards`, donut `CategoryBreakdown`, `RecentTransactions`, pull-to-refresh.
+- **Transaksi**: daftar + search, filter chip Periode/Kategori/Tipe (bottom sheet + option sheet),
+  form tambah/edit transaksi (modal route), skeleton loading.
+- **Kategori & Periode**: kelola (tambah/edit/hapus) lewat bottom sheet, tab terpisah.
+- **Pengaturan**: kartu profil (avatar/nama/email), tema terang/gelap/sistem, versi aplikasi, logout.
+- **UI kit**: `screen`, `app-header`, `card`, `button`, `text-field`, `amount-field`,
+  `segmented-control`, `filter-chip`, `option-sheet`, `bottom-sheet`, `date-picker-sheet`,
+  `tab-bar` (floating), `fab`, `toast`, `confirm` dialog, `skeleton`.
+- **Animasi**: bottom sheet slide + backdrop dim fade (in/out), tab bar & FAB turun saat keyboard terbuka.
+- **Loading**: skeleton di dashboard, transaksi, kategori (tidak ada kedipan kosong saat reload).
+- **Branding**: ikon app & splash dari `assets/images/logo.png`; splash native via
+  `expo-splash-screen` (tanpa splash manual).
+- **CI**: `.github/workflows/mobile-release.yml` — push tag `v*` → build APK release
+  (Gradle, ABI split: universal + per-ABI) → GitHub Release → notifikasi Discord.
+  iOS job di-comment (hold).
+
+## Keputusan teknis penting (jangan diubah tanpa alasan)
+
+1. **Redirect URL OAuth** (`src/lib/auth-redirect.ts`, jangan pakai `Linking.createURL()` langsung):
+   - Expo Go: `exp://<hostUri>/--/auth/callback` (deteksi via `Constants.expoGoConfig`,
+     karena `executionEnvironment` bernilai `"bare"` di Expo Go SDK 58).
+   - Production: `dompetkurn://auth/callback` hasil `Linking.createURL('auth/callback')`.
+   - Supabase → Authentication → URL Configuration: Redirect URLs wajib memuat
+     `dompetkurn://auth/callback` dan `exp://<ip>:8081/--/auth/callback` (atau `exp://**`);
+     Site URL = URL https netral yang hidup (bukan `exp://`, bukan domain placeholder).
+     Kalau allowlist miss, Supabase fallback ke Site URL.
+2. **Splash** (`src/app/_layout.tsx` + `src/app/index.tsx`):
+   - `SplashScreen.preventAutoHideAsync()` di scope modul `_layout.tsx`.
+   - `SplashScreen.hideAsync()` dipanggil di `AppShell` (root, tidak pernah unmount) saat
+     `isReady` — JANGAN dipindah ke `index.tsx`: `IndexScreen` langsung `<Redirect>` dan
+     unmount, sehingga rAF hide ter-cancel dan app stuck di splash.
+3. **Ikon**:
+   - `assets/images/icon.png`: 1024×1024 full-bleed warna `#148567` + logo 76% (iOS/legacy).
+   - `assets/images/android-icon-foreground.png`: transparan, logo 58% (safe zone adaptive).
+   - `app.json`: `android.adaptiveIcon.backgroundColor: "#148567"`.
+   - Jika logo berubah, regenerate ketiga aset lalu `expo prebuild` (folder native dibuat ulang).
+4. **Bottom sheet** (`src/components/ui/bottom-sheet.tsx`): `Modal` tetap ter-mount sampai
+   animasi tutup selesai (`mounted` state), progress Animated 0↔1: slide `translateY` +
+   backdrop `bg-slate-950` opacity 0→0.45. Children sheet harus selalu dirender (bukan
+   `visible ? ... : null`) supaya tidak kosong saat animasi turun.
+5. **Keyboard** (`src/hooks/use-keyboard-visible.ts`): delay 160ms sebelum dianggap tertutup
+   (menutupi jeda resize window di Expo Go). Tab bar & FAB `translateY` turun + `pointerEvents="none"`.
+   Catatan: di APK production (edge-to-edge) window tidak menyusut oleh keyboard, jadi overlay
+   memang tidak naik; perilaku naik hanya terjadi di Expo Go (`adjustResize`).
+6. **Skeleton** (`src/components/ui/skeleton.tsx`): pulse opacity 0.55↔1 (750ms, native driver);
+   skeleton per komponen co-located (mis. `BalanceCardSkeleton` di `balance-card.tsx`).
+7. **Versi**: `APP_VERSION` dari `package.json`; `app.json → expo.version` tetap untuk native.
+   Workflow menurunkan `android.versionCode` dan `ios.buildNumber` dari tag dengan rumus
+   `major*10000 + minor*100 + patch` (mis. `v1.2.5` → `10205`), ditulis ke `app.json` saat build.
+8. **Workflow release**:
+   - `plugins/with-release-signing.js` menyuntik `signingConfigs.release` (memakai Groovy `?:`,
+     bukan `||` — `||` menghasilkan boolean dan bikin Gradle gagal).
+   - Env yang dibaca Gradle: `ANDROID_KEYSTORE_PATH=release.keystore`,
+     `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+   - Retry 3× untuk `./gradlew assembleRelease` dan `pod install` (gagal resolve plugin
+     Gradle Plugin Portal bersifat flaky).
+   - ABI split lewat `plugins/with-abi-splits.js` (`splits.abi.enable`, `universalApk true`,
+     include `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`). Hasil build:
+     `app-universal-release.apk` + `app-<abi>-release.apk`; workflow menyalin jadi
+     `dompetku-vX.Y.Z.apk` (universal, ±104 MB) dan `dompetku-vX.Y.Z-<abi>.apk` (±30–40 MB).
+     Notifikasi Discord menaut Universal + arm64-v8a + armeabi-v7a (kalau ada).
+   - Job `build-ios` di-comment (hold — belum daftar Apple Developer Program).
+   - Notifikasi Discord: step terakhir job `release`, embed modern (author/title/thumbnail
+     logo dari raw.githubusercontent tag/field inline/footer+timestamp), lampiran hanya jika
+     file ≤ `DISCORD_ATTACH_LIMIT_MB` (default 9 MB), link unduhan selalu ada.
+     Markdown `**` untuk bold harus berpasangan — pernah bug pembuka `**` tanpa penutup
+     sehingga Discord menampilkan `**` mentah (sudah diperbaiki untuk link APK).
+9. **Coding conventions**: lihat `AGENTS.md` (urutan import, arrow function, variabel dulu
+   baru function, NativeWind, TanStack Query + zustand, Supabase hanya lewat services).
+   Kode sengaja **tanpa komentar** (diminta pemilik repo).
+
+## Secrets & konfigurasi GitHub (nama saja)
+
+- Wajib: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`, `DISCORD_WEBHOOK_URL`.
+- Opsional: variable `DISCORD_ATTACH_LIMIT_MB`; secret iOS (`IOS_CERTIFICATE_BASE64`,
+  `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64`, `IOS_TEAM_ID`,
+  `IOS_EXPORT_METHOD`) hanya dipakai kalau job `build-ios` diaktifkan lagi.
+- Keystore lokal: `dompetku-release.keystore` + `keystore.b64` (di-ignore git).
+  Alias: `dompetku` (bisa dicek via `strings -e b -n 3 dompetku-release.keystore`).
+
+## Alur rilis
+
+```bash
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+Workflow menyamakan versi `package.json` & `app.json` dengan tag, build APK release
+bertanda tangan, membuat GitHub Release berisi `dompetku-vX.Y.Z.apk` (universal) +
+`dompetku-vX.Y.Z-<abi>.apk` (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`), lalu kirim
+notifikasi Discord.
+
+## Belum dikerjakan / ide berikutnya
+
+- iOS build: aktifkan lagi job `build-ios` + isi secret iOS setelah punya Apple Developer Program.
