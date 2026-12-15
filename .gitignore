@@ -47,3 +47,8 @@ example
 .env.development
 .env.production
 .env.local
+
+# keystore files
+*.jks
+*.keystore
+*.b64

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "dompetku-rn",
+    "name": "Dompetku",
     "slug": "dompetku-rn",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -12,7 +12,12 @@
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.dompetku.app"
+    },
+    "ios": {
+      "bundleIdentifier": "com.dompetku.app",
+      "supportsTablet": false
     },
     "web": {
       "output": "single",
@@ -28,7 +33,8 @@
           "image": "./assets/images/logo.png",
           "imageWidth": 160
         }
-      ]
+      ],
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,0 +1,223 @@
+name: Mobile Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Samakan versi aplikasi dengan tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          npm pkg set version="$VERSION"
+          node -e "const fs=require('node:fs');const app=JSON.parse(fs.readFileSync('app.json','utf8'));app.expo.version=process.argv[1];fs.writeFileSync('app.json',JSON.stringify(app,null,2)+'\n');" "$VERSION"
+
+      - name: Tulis .env dari GitHub secrets
+        run: |
+          cat > .env <<EOF
+          EXPO_PUBLIC_SUPABASE_URL=${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          EOF
+
+      - name: Generate project Android (prebuild)
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Siapkan keystore
+        run: |
+          mkdir -p android/app
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > android/app/release.keystore
+          ls -l android/app/release.keystore
+
+      - name: Build APK release
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Kumpulkan APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/dompetku-${GITHUB_REF_NAME}.apk"
+          ls -lh dist
+
+      - name: Upload artifact Android
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-artifact
+          path: dist/*.apk
+
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Samakan versi aplikasi dengan tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          npm pkg set version="$VERSION"
+          node -e "const fs=require('node:fs');const app=JSON.parse(fs.readFileSync('app.json','utf8'));app.expo.version=process.argv[1];fs.writeFileSync('app.json',JSON.stringify(app,null,2)+'\n');" "$VERSION"
+
+      - name: Tulis .env dari GitHub secrets
+        run: |
+          cat > .env <<EOF
+          EXPO_PUBLIC_SUPABASE_URL=${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          EOF
+
+      - name: Generate project iOS (prebuild)
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Install CocoaPods
+        run: |
+          cd ios
+          pod install
+
+      - name: Build IPA
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          IOS_EXPORT_METHOD: ${{ secrets.IOS_EXPORT_METHOD }}
+        run: |
+          set -euo pipefail
+          cd ios
+          WORKSPACE=$(ls -d *.xcworkspace | head -1)
+          SCHEME=$(basename "$WORKSPACE" .xcworkspace)
+          BUNDLE_ID=$(node -p "require('../app.json').expo.ios.bundleIdentifier")
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+
+          if [ -n "${IOS_CERTIFICATE_BASE64:-}" ]; then
+            echo "$IOS_CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+
+            security create-keychain -p "" build.keychain
+            security default-keychain -s build.keychain
+            security unlock-keychain -p "" build.keychain
+            security import "$RUNNER_TEMP/cert.p12" -k build.keychain -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple: -s -k "" build.keychain > /dev/null
+
+            mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+            cp "$RUNNER_TEMP/profile.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/
+            PROFILE_NAME=$(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" | plutil -extract Name raw -)
+
+            xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release \
+              -archivePath "$RUNNER_TEMP/App.xcarchive" \
+              DEVELOPMENT_TEAM="$IOS_TEAM_ID" \
+              CODE_SIGN_STYLE=Manual \
+              PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+              archive
+
+            cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>${IOS_EXPORT_METHOD:-ad-hoc}</string>
+            <key>destination</key>
+            <string>export</string>
+            <key>teamID</key>
+            <string>${IOS_TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+            <key>compileBitcode</key>
+            <false/>
+          </dict>
+          </plist>
+          PLIST
+
+            xcodebuild -exportArchive \
+              -archivePath "$RUNNER_TEMP/App.xcarchive" \
+              -exportPath "$RUNNER_TEMP/export" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+            mv "$RUNNER_TEMP/export/"*.ipa "$GITHUB_WORKSPACE/dist/dompetku-${GITHUB_REF_NAME}.ipa"
+          else
+            echo "IOS_CERTIFICATE_BASE64 kosong -> membuat unsigned IPA"
+            xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release -sdk iphoneos \
+              -archivePath "$RUNNER_TEMP/App.xcarchive" archive \
+              CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+
+            mkdir -p "$RUNNER_TEMP/export/Payload"
+            cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/"*.app "$RUNNER_TEMP/export/Payload/"
+            (cd "$RUNNER_TEMP/export" && zip -qr "$GITHUB_WORKSPACE/dist/dompetku-${GITHUB_REF_NAME}-unsigned.ipa" Payload)
+          fi
+
+          ls -lh "$GITHUB_WORKSPACE/dist"
+
+      - name: Upload artifact iOS
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-artifact
+          path: dist/*.ipa
+
+  release:
+    needs: [build-android, build-ios]
+    if: ${{ always() && (needs.build-android.result == 'success' || needs.build-ios.result == 'success') }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil artifact
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: '*-artifact'
+          merge-multiple: true
+
+      - name: Buat GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Dompetku ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: dist/*

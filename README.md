@@ -77,3 +77,66 @@ src/types/        tipe domain (Category, Transaction, Period, MonthlySummary, ..
 ```
 
 Konvensi penulisan kode (urutan import, arrow function, penempatan type, styling) ada di `AGENTS.md`.
+
+## Release (GitHub Actions)
+
+Workflow `.github/workflows/mobile-release.yml` jalan saat tag `v*` di-push:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+Job di dalamnya:
+
+1. `build-android` (ubuntu) - `expo prebuild --platform android` lalu
+   `./gradlew assembleRelease` dengan keystore sendiri (config plugin
+   `plugins/with-release-signing.js`) -> `dompetku-v1.0.0.apk`.
+2. `build-ios` (macos) - `expo prebuild --platform ios`, `pod install`, lalu
+   `xcodebuild` archive + export -> `dompetku-v1.0.0.ipa`. Kalau secret
+   sertifikat iOS belum diisi, job ini membuat `dompetku-v1.0.0-unsigned.ipa`
+   (perlu di-sign ulang untuk dipasang di perangkat).
+3. `release` - menggabungkan artifact dan membuat GitHub Release dengan nama tag.
+
+Versi `app.json` & `package.json` disamakan dengan tag saat build.
+
+### Keystore Android (dibuat sekali, simpan baik-baik)
+
+```bash
+keytool -genkeypair -v -storetype PKCS12 \
+  -keystore dompetku-release.keystore -alias dompetku \
+  -keyalg RSA -keysize 2048 -validity 10000
+
+base64 -w 0 dompetku-release.keystore > keystore.b64
+```
+
+File `.jks/.keystore/.b64/.p12` sudah di-ignore git; jangan pernah di-commit.
+
+### GitHub Secrets (Settings -> Secrets and variables -> Actions)
+
+Android:
+- `ANDROID_KEYSTORE_BASE64` - isi file `keystore.b64`
+- `ANDROID_KEYSTORE_PASSWORD` - password keystore
+- `ANDROID_KEY_ALIAS` - alias key (contoh: `dompetku`)
+- `ANDROID_KEY_PASSWORD` - password key (PKCS12: sama dengan password keystore)
+
+iOS (opsional; butuh Apple Developer Program):
+- `IOS_CERTIFICATE_BASE64` - sertifikat distribution `.p12` yang di-base64
+- `IOS_CERTIFICATE_PASSWORD` - password `.p12`
+- `IOS_PROVISIONING_PROFILE_BASE64` - file `.mobileprovision` yang di-base64
+- `IOS_TEAM_ID` - Apple Team ID
+- `IOS_EXPORT_METHOD` - `ad-hoc` (default), `development`, atau `app-store-connect`
+
+Umum:
+- `EXPO_PUBLIC_SUPABASE_URL`
+- `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+
+### Build lokal (opsional)
+
+```bash
+cp dompetku-release.keystore android/app/release.keystore
+cd android
+ANDROID_KEYSTORE_PATH=release.keystore \
+ANDROID_KEYSTORE_PASSWORD=xxx ANDROID_KEY_ALIAS=dompetku ANDROID_KEY_PASSWORD=xxx \
+  ./gradlew assembleRelease
+```
