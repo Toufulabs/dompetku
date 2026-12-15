@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
+import logo from '@/assets/images/logo.png';
 import { BalanceCard } from '@/components/dashboard/balance-card';
 import { CategoryBreakdown } from '@/components/dashboard/category-breakdown';
 import { RecentTransactions } from '@/components/dashboard/recent-transactions';
@@ -15,6 +16,10 @@ import { useCategories } from '@/hooks/use-categories';
 import { useActivePeriod, useMonthlySummary } from '@/hooks/use-summary';
 import { useTransactions } from '@/hooks/use-transactions';
 import { formatMonthYear } from '@/lib/utils/format';
+
+const HeaderLogo = () => (
+  <Image source={logo} style={{ width: 42, height: 42 }} resizeMode="contain" />
+);
 
 const DashboardScreen = () => {
   const router = useRouter();
@@ -43,7 +48,11 @@ const DashboardScreen = () => {
   if (isLoading) {
     return (
       <View className="flex-1 bg-slate-50 dark:bg-slate-950">
-        <AppHeader title="Dompetku" subtitle="Ringkasan keuangan bulanan" />
+        <AppHeader
+          title="Dompetku"
+          subtitle="Ringkasan keuangan bulanan"
+          right={<HeaderLogo />}
+        />
         <LoadingState />
       </View>
     );
@@ -52,7 +61,11 @@ const DashboardScreen = () => {
   if (isError || isSummaryError) {
     return (
       <View className="flex-1 bg-slate-50 dark:bg-slate-950">
-        <AppHeader title="Dompetku" subtitle="Ringkasan keuangan bulanan" />
+        <AppHeader
+          title="Dompetku"
+          subtitle="Ringkasan keuangan bulanan"
+          right={<HeaderLogo />}
+        />
         <ErrorState
           message="Gagal memuat ringkasan. Periksa koneksi internet Anda."
           onRetry={() => {
@@ -69,6 +82,7 @@ const DashboardScreen = () => {
       <AppHeader
         title={`Halo, ${user?.displayName.split(' ')[0] ?? 'Pengguna'}`}
         subtitle={formatMonthYear(new Date())}
+        right={<HeaderLogo />}
       />
 
       <ScreenScroll refreshing={isRefreshing} onRefresh={handleRefresh}>
