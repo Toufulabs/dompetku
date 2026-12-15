@@ -64,7 +64,19 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          for attempt in 1 2 3; do
+            echo "Build APK percobaan ${attempt}/3"
+            if ./gradlew assembleRelease --no-daemon; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build gagal, mengulang dalam 20 detik..."
+              sleep 20
+            fi
+          done
+          echo "Build APK tetap gagal setelah 3 percobaan"
+          exit 1
 
       - name: Kumpulkan APK
         run: |
@@ -114,7 +126,18 @@ jobs:
       - name: Install CocoaPods
         run: |
           cd ios
-          pod install
+          for attempt in 1 2 3; do
+            echo "pod install percobaan ${attempt}/3"
+            if pod install; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "pod install gagal, mengulang dalam 15 detik..."
+              sleep 15
+            fi
+          done
+          echo "pod install tetap gagal setelah 3 percobaan"
+          exit 1
 
       - name: Build IPA
         env:
