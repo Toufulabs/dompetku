@@ -1,6 +1,46 @@
 import '@/assets/css/nativewind.css';
 import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { ConfirmDialogHost } from '@/components/ui/confirm-dialog-host';
+import { ToastHost } from '@/components/ui/toast-host';
+import { useAuthBootstrap } from '@/hooks/use-auth';
+import { useIsDarkMode, useThemeSync } from '@/hooks/use-theme';
+import { Palette } from '@/lib/theme';
+import { AppProviders } from '@/providers/app-providers';
 
-export default function RootLayout() {
-  return <Stack />;
-}
+/** Isi aplikasi: bootstrap sesi, tema, lalu stack navigasi global. */
+const AppShell = () => {
+  useAuthBootstrap();
+  useThemeSync();
+  const isDark = useIsDarkMode();
+
+  return (
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: {
+            backgroundColor: isDark ? Palette.background.dark : Palette.background.light,
+          },
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="login" options={{ animation: 'fade' }} />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="transaction/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="transaction/[id]" options={{ presentation: 'modal' }} />
+      </Stack>
+      <ToastHost />
+      <ConfirmDialogHost />
+    </>
+  );
+};
+
+const RootLayout = () => (
+  <AppProviders>
+    <AppShell />
+  </AppProviders>
+);
+
+export default RootLayout;

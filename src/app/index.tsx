@@ -1,11 +1,22 @@
-import { Text, View } from 'react-native';
+import { Redirect } from 'expo-router';
+import { Screen } from '@/components/ui/screen';
+import { LoadingState } from '@/components/ui/states';
+import { useAuthReady, useCurrentUser } from '@/hooks/use-auth';
 
-export default function Index() {
-  return (
-    <View className="flex-1 items-center justify-center bg-white">
-      <Text className="text-lg font-bold text-red-600">
-        Edit src/app/index.tsx to edit this screen.
-      </Text>
-    </View>
-  );
-}
+/** Gerbang awal: tunggu sesi tersimpan, lalu arahkan ke login atau dashboard. */
+const IndexScreen = () => {
+  const isReady = useAuthReady();
+  const user = useCurrentUser();
+
+  if (!isReady) {
+    return (
+      <Screen>
+        <LoadingState message="Menyiapkan Dompetku..." />
+      </Screen>
+    );
+  }
+
+  return <Redirect href={user ? '/dashboard' : '/login'} />;
+};
+
+export default IndexScreen;
