@@ -1,56 +1,79 @@
-# Welcome to your Expo app 👋
+# Dompetku (React Native)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Rebuild aplikasi Flutter Dompetku (pencatat pemasukan/pengeluaran bulanan) ke Expo + React Native.
+Fitur: login Google (Supabase Auth), dashboard ringkasan per periode, CRUD transaksi dengan filter,
+kelola kategori & periode, serta preferensi tema.
 
-## Get started
+## Stack
 
-1. Install dependencies
+- Expo SDK 58 + Expo Router (file-based routing, typed routes)
+- NativeWind v4 (Tailwind CSS) + dark mode berbasis `class`
+- TanStack Query untuk server state, zustand untuk client state
+- Supabase (`@supabase/supabase-js` + AsyncStorage) untuk auth & data
+- `react-native-svg` untuk donut chart, `expo-linear-gradient` untuk kartu saldo
+
+## Setup
+
+1. Install dependensi
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. Salin konfigurasi dan isi nilainya
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   - `EXPO_PUBLIC_SUPABASE_URL`
+   - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (publishable/anon key)
+
+   Nilai ini bukan rahasia (ikut terbundel), proteksi data tetap lewat RLS Supabase.
+
+3. Skema database: pakai migrasi dari repo Flutter (`supabase/migrations/*.sql`):
+   `profiles`, `categories`, `transactions`, `monthly_settings`, `periods` + RLS.
+
+4. Supabase Dashboard → Authentication → Providers → Google: aktifkan provider.
+
+5. Supabase Dashboard → Authentication → **URL Configuration** → Redirect URLs:
+
+   - `dompetkurn://auth/callback` — untuk development build / production
+   - `exp://<host>:<port>/--/auth/callback` — untuk Expo Go, contoh
+     `exp://172.20.43.205:8081/--/auth/callback`
+
+   Nilai `exp://` harus sama persis dengan yang dipakai app. Di Expo Go SDK 58,
+   `Linking.createURL()` mengembalikan skema custom (`dompetkurn://…`) walau app
+   dijalankan di Expo Go — karena itu `src/lib/auth-redirect.ts` menyusun URL
+   `exp://<host>/--/auth/callback` secara eksplisit. Cek URL yang dipakai di
+   pesan error login bila gagal.
+
+5. Jalankan
 
    ```bash
    npx expo start
    ```
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Perintah
 
 ```bash
-npm run reset-project
+npx expo start        # dev server
+npx tsc --noEmit      # typecheck
+npx expo lint         # lint (sekaligus aturan urutan import)
+npx expo lint --fix   # rapikan otomatis
+npx expo export -p android   # cek bundling produksi
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Struktur singkat
 
-### Other setup steps
+```
+src/app/          route: index (gerbang auth), login, auth/callback, (tabs)/*, transaction/new, transaction/[id]
+src/components/   UI kit (ui/), widget dashboard, transaksi, kategori, periode, chart
+src/hooks/        use-auth, use-theme, use-categories, use-periods, use-transactions, use-summary
+src/services/     akses Supabase per entitas
+src/stores/       zustand: auth, preferences, selected-period, toast, confirm
+src/lib/          config, supabase, theme, format, errors, api client, finance/summary
+src/types/        tipe domain (Category, Transaction, Period, MonthlySummary, ...)
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Konvensi penulisan kode (urutan import, arrow function, penempatan type, styling) ada di `AGENTS.md`.
