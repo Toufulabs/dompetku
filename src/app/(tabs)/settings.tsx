@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import Constants from 'expo-constants';
 import { Image, Text, View } from 'react-native';
 import { AppHeader } from '@/components/ui/app-header';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +9,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { useCurrentUser, useSignOut } from '@/hooks/use-auth';
 import { useThemeMode } from '@/hooks/use-theme';
+import { APP_VERSION } from '@/lib/app-info';
 import { isSupabaseConfigured } from '@/lib/config';
 import { confirm } from '@/stores/confirm-store';
 import type { ThemeMode } from '@/types';
@@ -90,7 +90,7 @@ const SettingsScreen = () => {
             <View className="flex-row items-center justify-between border-b border-slate-100 py-4 dark:border-slate-800">
               <Text className="text-sm text-slate-600 dark:text-slate-300">Versi aplikasi</Text>
               <Text className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {Constants.expoConfig?.version ?? '1.0.0'}
+                {APP_VERSION}
               </Text>
             </View>
             <View className="flex-row items-center justify-between py-4">
