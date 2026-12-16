@@ -30,6 +30,34 @@ export const useActivePeriod = () => {
   };
 };
 
+export const useTotalSummary = (): MonthlySummaryResult => {
+  const transactionsQuery = useTransactions({});
+  const categoriesQuery = useCategories();
+
+  const transactions = useMemo(() => transactionsQuery.data ?? [], [transactionsQuery.data]);
+  const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
+
+  const summary = useMemo(
+    () =>
+      calculateMonthlySummary({
+        periodId: null,
+        periodName: 'Semua Periode',
+        transactions,
+        categories,
+      }),
+    [transactions, categories],
+  );
+
+  return {
+    summary,
+    isLoading: transactionsQuery.isLoading,
+    isError: transactionsQuery.isError,
+    refetch: () => {
+      void transactionsQuery.refetch();
+    },
+  };
+};
+
 interface MonthlySummaryResult {
   summary: MonthlySummary;
   isLoading: boolean;

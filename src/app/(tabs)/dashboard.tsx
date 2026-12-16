@@ -20,7 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/ui/states';
 import { useCurrentUser } from '@/hooks/use-auth';
 import { useCategories } from '@/hooks/use-categories';
-import { useActivePeriod, useMonthlySummary } from '@/hooks/use-summary';
+import { useActivePeriod, useMonthlySummary, useTotalSummary } from '@/hooks/use-summary';
 import { useTransactions } from '@/hooks/use-transactions';
 import { formatMonthYear } from '@/lib/utils/format';
 
@@ -34,6 +34,7 @@ const DashboardScreen = () => {
   const { periods, activePeriod, setPeriodId, isLoading, isError, refetch } = useActivePeriod();
   const { summary, isLoading: isSummaryLoading, isError: isSummaryError, refetch: refetchSummary } =
     useMonthlySummary(activePeriod?.id ?? null);
+  const totalQuery = useTotalSummary();
   const transactionsQuery = useTransactions(
     { periodId: activePeriod?.id ?? null },
     { enabled: Boolean(activePeriod?.id) },
@@ -48,6 +49,7 @@ const DashboardScreen = () => {
     void refetch();
     void transactionsQuery.refetch();
     void categoriesQuery.refetch();
+    totalQuery.refetch();
   };
 
   const openTransaction = (id: string) => router.push({ pathname: '/transaction/[id]', params: { id } });
@@ -122,6 +124,10 @@ const DashboardScreen = () => {
             totalIncome={summary.totalIncome}
             totalExpenses={summary.totalExpenses}
             periodName={activePeriod?.name ?? null}
+            allPeriodsBalance={
+              totalQuery.isError ? undefined : totalQuery.summary.remainingBalance
+            }
+            allPeriodsLoading={totalQuery.isLoading}
           />
         )}
 

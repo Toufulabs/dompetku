@@ -8,6 +8,8 @@ interface BalanceCardProps {
   totalIncome: number;
   totalExpenses: number;
   periodName: string | null;
+  allPeriodsBalance?: number;
+  allPeriodsLoading?: boolean;
 }
 
 export const BalanceCardSkeleton = () => (
@@ -22,6 +24,10 @@ export const BalanceCardSkeleton = () => (
         </View>
       ))}
     </View>
+    <View className="mt-4 flex-row items-center justify-between border-t border-slate-300/70 pt-3 dark:border-slate-700">
+      <Skeleton className="h-3 w-28 bg-slate-300 dark:bg-slate-700" />
+      <Skeleton className="h-4 w-24 bg-slate-300 dark:bg-slate-700" />
+    </View>
   </View>
 );
 
@@ -30,6 +36,8 @@ export const BalanceCard = ({
   totalIncome,
   totalExpenses,
   periodName,
+  allPeriodsBalance,
+  allPeriodsLoading = false,
 }: BalanceCardProps) => {
   const isNegative = balance < 0;
 
@@ -70,6 +78,19 @@ export const BalanceCard = ({
               {formatCurrency(totalExpenses)}
             </Text>
           </View>
+        </View>
+
+        <View className="mt-4 flex-row items-center justify-between border-t border-white/20 pt-3">
+          <Text className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
+            Total semua periode
+          </Text>
+          {allPeriodsLoading ? (
+            <View className="h-4 w-24 rounded-md bg-white/25" />
+          ) : (
+            <Text className="text-sm font-bold text-white">
+              {allPeriodsBalance === undefined ? '—' : formatCurrency(allPeriodsBalance)}
+            </Text>
+          )}
         </View>
       </LinearGradient>
     </View>
