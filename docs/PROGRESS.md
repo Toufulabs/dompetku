@@ -66,6 +66,12 @@ data di Supabase (Auth Google OAuth + Postgres dengan RLS).
      `dompetkurn://auth/callback` dan `exp://<ip>:8081/--/auth/callback` (atau `exp://**`);
      Site URL = URL https netral yang hidup (bukan `exp://`, bukan domain placeholder).
      Kalau allowlist miss, Supabase fallback ke Site URL.
+   - Tukar `code` OAuth hanya lewat `authService.exchangeCodeForSession` (di-dedupe dengan
+     shared promise per code): deep link route `/auth/callback` dan promise
+     `openAuthSessionAsync` di `signInWithGoogle` sama-sama memanggilnya — kalau dua kali
+     exchange, Supabase membalas "invalid flow state, no valid flow state found" karena
+     code verifier PKCE sekali pakai. Fungsi ini juga menganggap sukses bila sesi sudah
+     terbentuk meski error flow state muncul.
 2. **Splash** (`src/app/_layout.tsx` + `src/app/index.tsx`):
    - `SplashScreen.preventAutoHideAsync()` di scope modul `_layout.tsx`.
    - `SplashScreen.hideAsync()` dipanggil di `AppShell` (root, tidak pernah unmount) saat
