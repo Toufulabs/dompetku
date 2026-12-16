@@ -35,6 +35,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Hindari plugin Gradle Plugin Portal (foojay)
+        run: |
+          FILE="node_modules/@react-native/gradle-plugin/settings.gradle.kts"
+          if [ -f "$FILE" ]; then
+            sed -i '/foojay-resolver-convention/d' "$FILE"
+          fi
+          if grep -q "foojay" "$FILE"; then
+            echo "plugin foojay masih ada di $FILE"
+            exit 1
+          fi
+          echo "plugin foojay dihapus dari $FILE (JDK 17 sudah disediakan setup-java)"
+
       - name: Samakan versi aplikasi dengan tag
         run: |
           VERSION="${GITHUB_REF_NAME#v}"

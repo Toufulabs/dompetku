@@ -106,6 +106,11 @@ data di Supabase (Auth Google OAuth + Postgres dengan RLS).
      `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
    - Retry 3× untuk `./gradlew assembleRelease` dan `pod install` (gagal resolve plugin
      Gradle Plugin Portal bersifat flaky).
+   - Step "Hindari plugin Gradle Plugin Portal (foojay)" menghapus baris
+     `org.gradle.toolchains.foojay-resolver-convention` dari
+     `node_modules/@react-native/gradle-plugin/settings.gradle.kts` setelah `npm ci`.
+     Plugin itu hanya ada di Gradle Plugin Portal (tidak di Maven Central) dan galat saat
+     portal maintenance; tidak dibutuhkan karena CI memakai JDK 17 dari setup-java.
    - ABI split lewat `plugins/with-abi-splits.js` (`splits.abi.enable`, `universalApk true`,
      include `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`). Hasil build:
      `app-universal-release.apk` + `app-<abi>-release.apk`; workflow menyalin jadi
