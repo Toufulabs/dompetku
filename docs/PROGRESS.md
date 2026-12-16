@@ -54,7 +54,8 @@ data di Supabase (Auth Google OAuth + Postgres dengan RLS).
 - **Animasi**: bottom sheet slide + backdrop dim fade (in/out), tab bar & FAB turun saat keyboard terbuka.
 - **Loading**: skeleton di dashboard, transaksi, kategori (tidak ada kedipan kosong saat reload).
 - **Branding**: ikon app & splash dari `assets/images/logo.png`; splash native via
-  `expo-splash-screen` (tanpa splash manual).
+  `expo-splash-screen` (tanpa splash manual). Background ikon aplikasi (adaptive icon
+  Android + `icon.png` full-bleed) `#FBC338`; background layar tetap `bg-slate-50`/`slate-950`.
 - **CI**: `.github/workflows/mobile-release.yml` — push tag `v*` → build APK release
   (Gradle, ABI split: universal + per-ABI) → GitHub Release → notifikasi Discord.
   iOS job di-comment (hold).
@@ -83,7 +84,7 @@ data di Supabase (Auth Google OAuth + Postgres dengan RLS).
 3. **Ikon**:
    - `assets/images/icon.png`: 1024×1024 full-bleed warna `#148567` + logo 76% (iOS/legacy).
    - `assets/images/android-icon-foreground.png`: transparan, logo 58% (safe zone adaptive).
-   - `app.json`: `android.adaptiveIcon.backgroundColor: "#148567"`.
+   - `app.json`: `android.adaptiveIcon.backgroundColor: "#FBC338"` (background ikon kuning).
    - Jika logo berubah, regenerate ketiga aset lalu `expo prebuild` (folder native dibuat ulang).
 4. **Bottom sheet** (`src/components/ui/bottom-sheet.tsx`): `Modal` tetap ter-mount sampai
    animasi tutup selesai (`mounted` state), progress Animated 0↔1: slide `translateY` +
