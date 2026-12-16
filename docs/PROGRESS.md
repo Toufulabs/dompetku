@@ -39,13 +39,16 @@ data di Supabase (Auth Google OAuth + Postgres dengan RLS).
 - **Auth**: login Google lewat `expo-web-browser` (`openAuthSessionAsync`), deep link
   `/auth/callback` menukar `code` → sesi. Bootstrap sesi di `useAuthBootstrap`, guard
   redirect di `index.tsx` (ke `/dashboard` atau `/login`) dan `(tabs)/_layout.tsx`.
-- **Beranda**: sapaan + logo di header, `PeriodPicker` horizontal (auto-scroll ke periode aktif),
-  `BalanceCard`, `StatCards`, donut `CategoryBreakdown`, `RecentTransactions`, pull-to-refresh.
+- **Beranda**: sapaan + logo di header, `PeriodPicker` horizontal (auto-scroll ke periode
+  aktif), `BalanceCard` per periode + baris footer **"Total semua periode"** di kartu yang
+  sama (selalu tampil, tidak terikat pilihan periode; dihitung di client lewat
+  `useTotalSummary` → `useTransactions({})` + `calculateMonthlySummary`, tidak disimpan di DB),
+  `StatCards`, donut `CategoryBreakdown`, `RecentTransactions`, pull-to-refresh.
 - **Transaksi**: daftar + search, filter chip Periode/Kategori/Tipe (bottom sheet + option sheet),
   form tambah/edit transaksi (modal route), skeleton loading.
 - **Kategori & Periode**: kelola (tambah/edit/hapus) lewat bottom sheet, tab terpisah.
 - **Pengaturan**: kartu profil (avatar/nama/email), tema terang/gelap/sistem, versi aplikasi, logout.
-- **UI kit**: `screen`, `app-header`, `card`, `button`, `text-field`, `amount-field`,
+- **UI kit**: `screen`, `app-header`, `card`, `button`, `text-field`, `amount-field`, `select-field`,
   `segmented-control`, `filter-chip`, `option-sheet`, `bottom-sheet`, `date-picker-sheet`,
   `tab-bar` (floating), `fab`, `toast`, `confirm` dialog, `skeleton`.
 - **Animasi**: bottom sheet slide + backdrop dim fade (in/out), tab bar & FAB turun saat keyboard terbuka.
