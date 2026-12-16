@@ -38,6 +38,32 @@ const ensureUser = async (): Promise<AuthUser> => {
   return user;
 };
 
+let pendingCodeExchange: { code: string; promise: Promise<void> } | null = null;
+
+const exchangeCodeForSession = (code: string): Promise<void> => {
+  if (pendingCodeExchange?.code === code) {
+    return pendingCodeExchange.promise;
+  }
+
+  const promise = supabase.auth
+    .exchangeCodeForSession(code)
+    .then(async ({ error }) => {
+      if (!error) return;
+      if (error.message.toLowerCase().includes('invalid flow state')) {
+        const { data } = await supabase.auth.getSession();
+        if (data.session) return;
+      }
+      throw toApiError(error);
+    })
+    .catch((error: unknown) => {
+      pendingCodeExchange = null;
+      throw error;
+    });
+
+  pendingCodeExchange = { code, promise };
+  return promise;
+};
+
 const signInWithGoogle = async (): Promise<AuthUser> => {
   const redirectTo = getOAuthCallbackUrl();
 
@@ -71,8 +97,7 @@ const signInWithGoogle = async (): Promise<AuthUser> => {
 
   const code = extractParam(result.url, 'code');
   if (code) {
-    const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-    if (exchangeError) throw toApiError(exchangeError);
+    await exchangeCodeForSession(code);
     return ensureUser();
   }
 
@@ -112,6 +137,7 @@ const onAuthStateChange = (callback: (user: AuthUser | null) => void) => {
 };
 
 export const authService = {
+  exchangeCodeForSession,
   signInWithGoogle,
   signOut,
   getCurrentUser,

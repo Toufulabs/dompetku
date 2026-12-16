@@ -4,7 +4,8 @@ import { Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { LoadingState } from '@/components/ui/states';
-import { supabase } from '@/lib/supabase';
+import { errorMessage as toMessage } from '@/lib/errors';
+import { authService } from '@/services/auth.service';
 
 const AuthCallbackScreen = () => {
   const router = useRouter();
@@ -21,8 +22,8 @@ const AuthCallbackScreen = () => {
         return;
       }
 
-      const { data } = await supabase.auth.getSession();
-      if (data.session) {
+      const currentUser = await authService.getCurrentUser();
+      if (currentUser) {
         router.replace('/dashboard');
         return;
       }
@@ -36,9 +37,10 @@ const AuthCallbackScreen = () => {
         return;
       }
 
-      const { error } = await supabase.auth.exchangeCodeForSession(params.code);
-      if (error) {
-        if (isMounted) setErrorMessage(error.message);
+      try {
+        await authService.exchangeCodeForSession(params.code);
+      } catch (error) {
+        if (isMounted) setErrorMessage(toMessage(error));
         return;
       }
       router.replace('/dashboard');
