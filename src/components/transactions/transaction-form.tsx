@@ -1,13 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { AmountField } from '@/components/ui/amount-field';
 import { Button } from '@/components/ui/button';
 import { DatePickerSheet } from '@/components/ui/date-picker-sheet';
-import { FilterChip } from '@/components/ui/filter-chip';
 import { OptionSheet } from '@/components/ui/option-sheet';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
 import { useCategories } from '@/hooks/use-categories';
 import { usePeriods } from '@/hooks/use-periods';
@@ -147,51 +146,30 @@ export const TransactionForm = ({ transaction }: TransactionFormProps) => {
           error={errors.description}
         />
 
-        <View>
-          <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            Periode
-          </Text>
-          <View className="flex-row">
-            <FilterChip
-              icon="calendar-outline"
-              label={selectedPeriod?.name ?? 'Pilih periode'}
-              isActive={Boolean(selectedPeriod)}
-              onPress={() => setActiveSheet('period')}
-            />
-          </View>
-        </View>
+        <SelectField
+          label="Periode"
+          icon="calendar-outline"
+          value={selectedPeriod?.name ?? null}
+          placeholder="Pilih periode"
+          onPress={() => setActiveSheet('period')}
+        />
 
-        <View>
-          <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            Kategori
-          </Text>
-          <View className="flex-row">
-            <FilterChip
-              icon="pricetag-outline"
-              label={selectedCategory?.name ?? 'Pilih kategori'}
-              isActive={Boolean(selectedCategory)}
-              onPress={() => setActiveSheet('category')}
-            />
-          </View>
-          {errors.category ? (
-            <Text className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">
-              {errors.category}
-            </Text>
-          ) : null}
-        </View>
+        <SelectField
+          label="Kategori"
+          icon="pricetag-outline"
+          value={selectedCategory?.name ?? null}
+          placeholder="Pilih kategori"
+          error={errors.category}
+          onPress={() => setActiveSheet('category')}
+        />
 
-        <View>
-          <Text className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            Tanggal
-          </Text>
-          <Button
-            label={formatDate(date)}
-            variant="outline"
-            icon={<Ionicons name="calendar-clear-outline" size={16} color="#64748B" />}
-            onPress={() => setActiveSheet('date')}
-            className="justify-start"
-          />
-        </View>
+        <SelectField
+          label="Tanggal"
+          icon="calendar-clear-outline"
+          value={formatDate(date)}
+          placeholder="Pilih tanggal"
+          onPress={() => setActiveSheet('date')}
+        />
 
         <Button
           label={isEditing ? 'Simpan Perubahan' : 'Simpan Transaksi'}
