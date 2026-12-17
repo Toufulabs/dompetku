@@ -18,7 +18,7 @@ const AuthCallbackScreen = () => {
     const completeSignIn = async () => {
       const providerError = params.error_description;
       if (providerError) {
-        if (isMounted) setErrorMessage(providerError);
+        setErrorMessage(providerError);
         return;
       }
 
