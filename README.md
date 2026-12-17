@@ -12,6 +12,13 @@
 [![NativeWind](https://img.shields.io/badge/NativeWind-v4-38BDF8?logo=tailwindcss&logoColor=white)](https://www.nativewind.dev)
 [![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20Database-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
 
+[![CI](https://github.com/Toufulabs/dompetku/actions/workflows/ci-analysis.yml/badge.svg?branch=development)](https://github.com/Toufulabs/dompetku/actions/workflows/ci-analysis.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=Toufulabs_dompetku&metric=alert_status&branch=development)](https://sonarcloud.io/summary/new_code?id=Toufulabs_dompetku&branch=development)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Toufulabs_dompetku&metric=coverage&branch=development)](https://sonarcloud.io/component_measures?id=Toufulabs_dompetku&metric=coverage&branch=development)
+[![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=Toufulabs_dompetku&metric=security_rating&branch=development)](https://sonarcloud.io/component_measures?id=Toufulabs_dompetku&metric=security_rating&branch=development)
+[![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=Toufulabs_dompetku&metric=reliability_rating&branch=development)](https://sonarcloud.io/component_measures?id=Toufulabs_dompetku&metric=reliability_rating&branch=development)
+[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=Toufulabs_dompetku&metric=sqale_rating&branch=development)](https://sonarcloud.io/component_measures?id=Toufulabs_dompetku&metric=sqale_rating&branch=development)
+
 </div>
 
 ---
@@ -53,67 +60,3 @@ Yang dibagikan secara publik dari repositori ini adalah **aplikasi hasil build**
 | Client state | zustand                                                          |
 | Backend      | Supabase (`@supabase/supabase-js` + AsyncStorage)                |
 | Grafik & UI  | `react-native-svg`, `expo-linear-gradient`, `@expo/vector-icons` |
-
-## Menjalankan (pengembangan internal)
-
-Instruksi di bawah hanya untuk pemilik/pengembang repo — bukan undangan kontribusi
-dan bukan dasar lisensi open source (lihat bagian Lisensi).
-
-1. Install dependensi
-
-   ```bash
-   npm install
-   ```
-
-2. Salin konfigurasi lalu isi nilainya
-
-   - `EXPO_PUBLIC_SUPABASE_URL`
-   - `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-
-   Nilai ini ikut terbundel di aplikasi; proteksi data tetap lewat RLS Supabase.
-
-3. Siapkan database Supabase: tabel `profiles`, `categories`, `transactions`,
-   `monthly_settings`, dan `periods`, lengkap dengan Row Level Security per pengguna.
-
-4. Supabase Dashboard -> Authentication -> Providers -> Google: aktifkan provider
-   dan isi Client ID & Client Secret dari Google Cloud Console.
-
-5. Supabase Dashboard -> Authentication -> URL Configuration -> Redirect URLs:
-
-   - `dompetkurn://auth/callback` untuk development build / production
-   - `exp://<host>:<port>/--/auth/callback` untuk Expo Go
-
-   Nilai `exp://` harus sama persis dengan host yang dipakai app. Di Expo Go SDK 58,
-   `Linking.createURL()` mengembalikan skema custom (`dompetkurn://...`), sehingga
-   `src/lib/auth-redirect.ts` menyusun URL `exp://` secara eksplisit.
-
-6. Jalankan
-
-   ```bash
-   npx expo start
-   ```
-
-## Perintah
-
-```bash
-npx expo start              # dev server
-npx tsc --noEmit            # typecheck
-npx expo lint               # lint (sekaligus aturan urutan import)
-npx expo lint --fix         # rapikan otomatis
-npx expo export -p android  # cek bundling produksi
-```
-
-## Struktur
-
-```
-src/app/          route: index (gerbang auth), login, auth/callback, (tabs)/*, transaction/new, transaction/[id]
-src/components/   UI kit (ui/), widget dashboard, transaksi, kategori, periode, chart
-src/hooks/        use-auth, use-theme, use-categories, use-periods, use-transactions, use-summary
-src/services/     akses Supabase per entitas
-src/stores/       zustand: auth, preferences, selected-period, toast, confirm
-src/lib/          config, supabase, theme, format, errors, api client, finance/summary
-src/types/        tipe domain (Category, Transaction, Period, MonthlySummary, ...)
-```
-
-Konvensi penulisan kode (urutan import, arrow function, penempatan type, styling)
-ada di `AGENTS.md`.
