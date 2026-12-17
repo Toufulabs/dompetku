@@ -46,7 +46,9 @@ data di Supabase (Auth Google OAuth + Postgres dengan RLS).
   `StatCards`, donut `CategoryBreakdown`, `RecentTransactions`, pull-to-refresh.
 - **Transaksi**: daftar + search, filter chip Periode/Kategori/Tipe (bottom sheet + option sheet),
   form tambah/edit transaksi (modal route), skeleton loading.
-- **Kategori & Periode**: kelola (tambah/edit/hapus) lewat bottom sheet, tab terpisah.
+- **Kategori & Periode**: kelola (tambah/edit/hapus) lewat layar penuh (`category/new`,
+  `category/[id]`, `period/new`, `period/[id]`) seperti form transaksi — bukan bottom sheet
+  lagi supaya tidak tertutup keyboard; daftar dipisah per tab.
 - **Pengaturan**: kartu profil (avatar/nama/email), tema terang/gelap/sistem, versi aplikasi, logout.
 - **UI kit**: `screen`, `app-header`, `card`, `button`, `text-field`, `amount-field`, `select-field`,
   `segmented-control`, `filter-chip`, `option-sheet`, `bottom-sheet`, `date-picker-sheet`,
