@@ -1,19 +1,10 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { ScrollView, Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TextField } from '@/components/ui/text-field';
 import { autoColorFor } from '@/lib/utils/color';
 import type { Category, CategoryInput, TransactionType } from '@/types';
-
-interface CategoryFormSheetProps {
-  visible: boolean;
-  category: Category | null;
-  isSubmitting: boolean;
-  onClose: () => void;
-  onSubmit: (input: CategoryInput) => void;
-}
 
 interface CategoryFormProps {
   category: Category | null;
@@ -26,7 +17,7 @@ const TYPE_OPTIONS: { value: TransactionType; label: string }[] = [
   { value: 'income', label: 'Pemasukan' },
 ];
 
-const CategoryForm = ({ category, isSubmitting, onSubmit }: CategoryFormProps) => {
+export const CategoryForm = ({ category, isSubmitting, onSubmit }: CategoryFormProps) => {
   const [name, setName] = useState(category?.name ?? '');
   const [type, setType] = useState<TransactionType>(category?.type ?? 'expense');
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +41,11 @@ const CategoryForm = ({ category, isSubmitting, onSubmit }: CategoryFormProps) =
   };
 
   return (
-    <View className="gap-4">
+    <ScrollView
+      contentContainerClassName="gap-5 px-5 pb-12 pt-4"
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
       <TextField
         label="Nama kategori"
         value={name}
@@ -79,33 +74,8 @@ const CategoryForm = ({ category, isSubmitting, onSubmit }: CategoryFormProps) =
         isLoading={isSubmitting}
         fullWidth
         size="lg"
+        className="mt-2"
       />
-    </View>
+    </ScrollView>
   );
 };
-
-export const CategoryFormSheet = ({
-  visible,
-  category,
-  isSubmitting,
-  onClose,
-  onSubmit,
-}: CategoryFormSheetProps) => (
-  <BottomSheet
-    visible={visible}
-    title={category ? 'Edit Kategori' : 'Kategori Baru'}
-    subtitle={
-      category?.isSystem
-        ? 'Kategori bawaan: hanya nama yang bisa diubah.'
-        : 'Warna kategori dipilih otomatis.'
-    }
-    onClose={onClose}
-  >
-    <CategoryForm
-      key={category?.id ?? 'new'}
-      category={category}
-      isSubmitting={isSubmitting}
-      onSubmit={onSubmit}
-    />
-  </BottomSheet>
-);

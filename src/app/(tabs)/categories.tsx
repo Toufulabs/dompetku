@@ -1,9 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View, Text } from 'react-native';
-import { CategoryFormSheet } from '@/components/categories/category-form-sheet';
+import { Text, View } from 'react-native';
 import { CategoryItem } from '@/components/categories/category-item';
-import { PeriodFormSheet } from '@/components/periods/period-form-sheet';
 import { PeriodItem } from '@/components/periods/period-item';
 import { AppHeader } from '@/components/ui/app-header';
 import { Card } from '@/components/ui/card';
@@ -12,15 +11,10 @@ import { ScreenScroll } from '@/components/ui/screen';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/states';
-import {
-  useCategories,
-  useCreateCategory,
-  useDeleteCategory,
-  useUpdateCategory,
-} from '@/hooks/use-categories';
-import { useCreatePeriod, useDeletePeriod, usePeriods, useUpdatePeriod } from '@/hooks/use-periods';
+import { useCategories, useDeleteCategory } from '@/hooks/use-categories';
+import { useDeletePeriod, usePeriods } from '@/hooks/use-periods';
 import { confirm } from '@/stores/confirm-store';
-import type { Category, CategoryInput, Period, PeriodInput } from '@/types';
+import type { Category, Period } from '@/types';
 
 type TabKey = 'categories' | 'periods';
 
@@ -46,47 +40,23 @@ const ListSkeleton = ({ rows = 5 }: { rows?: number }) => (
 );
 
 const CategoriesScreen = () => {
+  const router = useRouter();
   const [tab, setTab] = useState<TabKey>('categories');
-  const [categorySheetVisible, setCategorySheetVisible] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [periodSheetVisible, setPeriodSheetVisible] = useState(false);
-  const [editingPeriod, setEditingPeriod] = useState<Period | null>(null);
 
   const categoriesQuery = useCategories();
   const periodsQuery = usePeriods();
-  const createCategory = useCreateCategory();
-  const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
-  const createPeriod = useCreatePeriod();
-  const updatePeriod = useUpdatePeriod();
   const deletePeriod = useDeletePeriod();
 
   const categories = categoriesQuery.data ?? [];
   const periods = periodsQuery.data ?? [];
 
   const openCreateCategory = () => {
-    setEditingCategory(null);
-    setCategorySheetVisible(true);
+    router.push('/category/new');
   };
 
   const openEditCategory = (category: Category) => {
-    setEditingCategory(category);
-    setCategorySheetVisible(true);
-  };
-
-  const submitCategory = async (input: CategoryInput) => {
-    try {
-      if (editingCategory) {
-        await updateCategory.mutateAsync({
-          id: editingCategory.id,
-          input: { name: input.name, color: input.color, icon: input.icon },
-        });
-      } else {
-        await createCategory.mutateAsync(input);
-      }
-      setCategorySheetVisible(false);
-    } catch {
-    }
+    router.push({ pathname: '/category/[id]', params: { id: category.id } });
   };
 
   const removeCategory = async (category: Category) => {
@@ -104,25 +74,11 @@ const CategoriesScreen = () => {
   };
 
   const openCreatePeriod = () => {
-    setEditingPeriod(null);
-    setPeriodSheetVisible(true);
+    router.push('/period/new');
   };
 
   const openEditPeriod = (period: Period) => {
-    setEditingPeriod(period);
-    setPeriodSheetVisible(true);
-  };
-
-  const submitPeriod = async (input: PeriodInput) => {
-    try {
-      if (editingPeriod) {
-        await updatePeriod.mutateAsync({ id: editingPeriod.id, input });
-      } else {
-        await createPeriod.mutateAsync(input);
-      }
-      setPeriodSheetVisible(false);
-    } catch {
-    }
+    router.push({ pathname: '/period/[id]', params: { id: period.id } });
   };
 
   const removePeriod = async (period: Period) => {
@@ -243,23 +199,6 @@ const CategoriesScreen = () => {
         accessibilityLabel={tab === 'categories' ? 'Tambah kategori' : 'Tambah periode'}
         label={tab === 'categories' ? 'Kategori' : 'Periode'}
         onPress={tab === 'categories' ? openCreateCategory : openCreatePeriod}
-      />
-
-      <CategoryFormSheet
-        visible={categorySheetVisible}
-        category={editingCategory}
-        isSubmitting={createCategory.isPending || updateCategory.isPending}
-        onClose={() => setCategorySheetVisible(false)}
-        onSubmit={submitCategory}
-      />
-
-      <PeriodFormSheet
-        visible={periodSheetVisible}
-        period={editingPeriod}
-        defaultSortOrder={periods.length + 1}
-        isSubmitting={createPeriod.isPending || updatePeriod.isPending}
-        onClose={() => setPeriodSheetVisible(false)}
-        onSubmit={submitPeriod}
       />
     </View>
   );

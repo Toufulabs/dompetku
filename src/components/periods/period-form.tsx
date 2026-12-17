@@ -1,18 +1,8 @@
 import { useState } from 'react';
-import { View } from 'react-native';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { ScrollView } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import type { Period, PeriodInput } from '@/types';
-
-interface PeriodFormSheetProps {
-  visible: boolean;
-  period: Period | null;
-  defaultSortOrder: number;
-  isSubmitting: boolean;
-  onClose: () => void;
-  onSubmit: (input: PeriodInput) => void;
-}
 
 interface PeriodFormProps {
   period: Period | null;
@@ -21,7 +11,12 @@ interface PeriodFormProps {
   onSubmit: (input: PeriodInput) => void;
 }
 
-const PeriodForm = ({ period, defaultSortOrder, isSubmitting, onSubmit }: PeriodFormProps) => {
+export const PeriodForm = ({
+  period,
+  defaultSortOrder,
+  isSubmitting,
+  onSubmit,
+}: PeriodFormProps) => {
   const [name, setName] = useState(period?.name ?? '');
   const [order, setOrder] = useState(String(period?.sortOrder ?? defaultSortOrder));
   const [errors, setErrors] = useState<{ name?: string; order?: string }>({});
@@ -43,7 +38,11 @@ const PeriodForm = ({ period, defaultSortOrder, isSubmitting, onSubmit }: Period
   };
 
   return (
-    <View className="gap-4">
+    <ScrollView
+      contentContainerClassName="gap-5 px-5 pb-12 pt-4"
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
       <TextField
         label="Nama periode"
         value={name}
@@ -74,31 +73,8 @@ const PeriodForm = ({ period, defaultSortOrder, isSubmitting, onSubmit }: Period
         isLoading={isSubmitting}
         fullWidth
         size="lg"
+        className="mt-2"
       />
-    </View>
+    </ScrollView>
   );
 };
-
-export const PeriodFormSheet = ({
-  visible,
-  period,
-  defaultSortOrder,
-  isSubmitting,
-  onClose,
-  onSubmit,
-}: PeriodFormSheetProps) => (
-  <BottomSheet
-    visible={visible}
-    title={period ? 'Edit Periode' : 'Periode Baru'}
-    subtitle="Periode dipakai untuk mengelompokkan transaksi."
-    onClose={onClose}
-  >
-    <PeriodForm
-      key={period?.id ?? 'new'}
-      period={period}
-      defaultSortOrder={defaultSortOrder}
-      isSubmitting={isSubmitting}
-      onSubmit={onSubmit}
-    />
-  </BottomSheet>
-);
