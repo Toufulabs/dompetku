@@ -30,7 +30,7 @@ data di Supabase (Auth Google OAuth + Postgres dengan RLS).
 
 - Tag/versi terakhir yang ter-build: `v1.2.5` (`37eff7e`); CI Android + notifikasi Discord aktif, iOS dihold.
 - Belum di-commit saat catatan ini diperbarui: ABI split (`plugins/with-abi-splits.js`,
-  `app.json`, `.github/workflows/mobile-release.yml`), `docs/PROGRESS.md`, pembaruan `AGENTS.md`.
+  `app.json`, `.github/workflows/main-release.yml`), `docs/PROGRESS.md`, pembaruan `AGENTS.md`.
 - ABI split belum terverifikasi lewat build Gradle nyata (JDK lokal tidak cocok dengan
   Gradle 9.4.1) — cek output `app-universal-release.apk` + `app-<abi>-release.apk` di tag berikutnya.
 
@@ -56,7 +56,7 @@ data di Supabase (Auth Google OAuth + Postgres dengan RLS).
 - **Branding**: ikon app & splash dari `assets/images/logo.png`; splash native via
   `expo-splash-screen` (tanpa splash manual). Background ikon aplikasi (adaptive icon
   Android + `icon.png` full-bleed) `#FBC338`; background layar tetap `bg-slate-50`/`slate-950`.
-- **CI**: `.github/workflows/mobile-release.yml` — push tag `v*` → build APK release
+- **CI**: `.github/workflows/main-release.yml` — push tag `v*` → build APK release
   (Gradle, ABI split: universal + per-ABI) → GitHub Release → notifikasi Discord.
   iOS job di-comment (hold).
 
@@ -148,6 +148,30 @@ Workflow menyamakan versi `package.json` & `app.json` dengan tag, build APK rele
 bertanda tangan, membuat GitHub Release berisi `dompetku-vX.Y.Z.apk` (universal) +
 `dompetku-vX.Y.Z-<abi>.apk` (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`), lalu kirim
 notifikasi Discord.
+
+## CI & SonarQube Cloud
+
+- Workflow CI: `.github/workflows/ci-analysis.yml` (push ke `development`/`main`/`master`, PR,
+  manual, dan `workflow_call`) menjalankan `npm ci --ignore-scripts`, `tsc --noEmit`, lint,
+  `test:coverage`, lalu scan SonarQube Cloud (`SonarSource/sonarqube-scan-action`, token
+  lewat secret `SONAR_TOKEN`).
+- Rilis berantai lewat orchestrator `main-release.yml` (trigger tag `v*`) yang memanggil
+  reusable workflow: `ci-analysis.yml` → `build-android.yml` (artifact APK) →
+  `github-release.yml` (`contents: write`) → `notify-discord.yml` (`secrets: inherit`,
+  unduh artifact lalu kirim webhook). Tag tidak akan membangun APK kalau test/Sonar gagal.
+- Job build iOS yang di-hold dipindah ke `.github/workflows/build-ios.yml.disabled`
+  (bukan file workflow aktif).
+- Konfigurasi Sonar kini di-commit: `sonar-project.properties` (org `toufulabs`,
+  project key `Toufulabs_dompetku`, lcov dari `coverage/lcov.info`).
+- Badge dinamis di README (quality gate, coverage, security/reliability/maintainability)
+  diambil dari SonarCloud untuk branch `development`; badge CI dari GitHub Actions.
+- Semua `uses:` di workflow di-pin ke commit SHA penuh; `contents: write` hanya di job
+  `release`; secret ditulis lewat `env:` (bukan ekspansi langsung di `run`); `.env`
+  dibuat dengan `printf`.
+- Automatic Analysis di SonarCloud perlu dimatikan agar analisis CI (dengan coverage)
+  yang dipakai.
+- Catatan: `npm ci --ignore-scripts` dipakai di CI/rilis; bila suatu paket butuh
+  postinstall, jalankan langkahnya eksplisit.
 
 ## Unit test & coverage
 

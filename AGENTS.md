@@ -54,7 +54,7 @@ Run lint and typecheck before declaring any task done.
 Proyek ini **tidak memakai EAS** (tidak ada `eas.json`). Build dilakukan sendiri lewat
 GitHub Actions + Gradle/Xcode hasil `expo prebuild` (Continuous Native Generation).
 
-- Workflow: `.github/workflows/mobile-release.yml`, trigger push tag `v*`
+- Workflow: `.github/workflows/main-release.yml`, trigger push tag `v*`
   (contoh: `git tag v1.1.3 && git push origin v1.1.3`). Tag harus semver `vX.Y.Z`;
   versionCode Android / buildNumber iOS diturunkan otomatis: `major*10000 + minor*100 + patch`.
 - Job `build-android` (ubuntu): `expo prebuild --platform android` → `./gradlew assembleRelease`
