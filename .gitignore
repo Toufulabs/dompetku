@@ -54,8 +54,8 @@ example
 *.b64
 
 # sonarcube
-sonar-project.properties
 .scannerwork
 
 # test coverage
 coverage
+*.local.md
