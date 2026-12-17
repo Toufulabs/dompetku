@@ -1,0 +1,107 @@
+name: Notify Discord
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  notify-discord:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          path: dist
+          pattern: '*-artifact'
+          merge-multiple: true
+
+      - name: Kirim notifikasi Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_ATTACH_LIMIT_MB: ${{ vars.DISCORD_ATTACH_LIMIT_MB }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DISCORD_WEBHOOK_URL:-}" ]; then
+            echo "DISCORD_WEBHOOK_URL belum diisi, notifikasi dilewati"
+            exit 0
+          fi
+
+          BASE="https://github.com/${REPO}"
+          RELEASE_URL="${BASE}/releases/tag/${TAG}"
+          APK_URL="${BASE}/releases/download/${TAG}/dompetku-${TAG}.apk"
+          ARM64_URL="${BASE}/releases/download/${TAG}/dompetku-${TAG}-arm64-v8a.apk"
+          ARMV7_URL="${BASE}/releases/download/${TAG}/dompetku-${TAG}-armeabi-v7a.apk"
+          LOGO_URL="https://raw.githubusercontent.com/${REPO}/${TAG}/assets/images/logo.png"
+
+          HAS_APK=false
+          if [ -f "dist/dompetku-${TAG}.apk" ]; then HAS_APK=true; fi
+          HAS_ARM64=false
+          if [ -f "dist/dompetku-${TAG}-arm64-v8a.apk" ]; then HAS_ARM64=true; fi
+          HAS_ARMV7=false
+          if [ -f "dist/dompetku-${TAG}-armeabi-v7a.apk" ]; then HAS_ARMV7=true; fi
+
+          PAYLOAD=$(jq -n \
+            --arg tag "$TAG" \
+            --arg repo "$REPO" \
+            --arg release "$RELEASE_URL" \
+            --arg apk "$APK_URL" \
+            --arg arm64 "$ARM64_URL" \
+            --arg armv7 "$ARMV7_URL" \
+            --arg logo "$LOGO_URL" \
+            --argjson hasApk "$HAS_APK" \
+            --argjson hasArm64 "$HAS_ARM64" \
+            --argjson hasArmv7 "$HAS_ARMV7" \
+            --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+            (
+              [
+                (if $hasApk then ("**[ Android · Universal ](" + $apk + ")**") else empty end),
+                (if $hasArm64 then ("[ arm64-v8a ](" + $arm64 + ")") else empty end),
+                (if $hasArmv7 then ("[ armeabi-v7a ](" + $armv7 + ")") else empty end),
+                ("[ Semua file ](" + $release + ")")
+              ] | join("   ·   ")
+            ) as $links |
+            (
+              [{ name: "VERSI", value: ("`" + $tag + "`"), inline: true }] +
+              (if $hasApk then [{ name: "ANDROID", value: "`APK`", inline: true }] else [] end)
+            ) as $fields |
+            {
+              username: "Dompetku",
+              avatar_url: $logo,
+              embeds: [{
+                author: { name: "RILIS BARU", url: $release },
+                title: ("Dompetku " + $tag),
+                url: $release,
+                description: (
+                  "**Rilis " + $tag + " sudah dipublikasikan untuk Android.**\n" +
+                  "> Semua file tersedia di GitHub Releases. Pilih tautan di bawah untuk mengunduh.\n\n" +
+                  $links
+                ),
+                color: 1096065,
+                fields: $fields,
+                thumbnail: { url: $logo },
+                footer: { text: ("Dompetku · " + $repo), icon_url: $logo },
+                timestamp: $ts
+              }]
+            }')
+
+          LIMIT_MB="${DISCORD_ATTACH_LIMIT_MB:-9}"
+          ARGS=(--form-string "payload_json=${PAYLOAD}")
+          INDEX=0
+          for FILE in dist/*; do
+            [ -f "$FILE" ] || continue
+            SIZE=$(stat -c%s "$FILE")
+            if [ "$SIZE" -le $((LIMIT_MB * 1024 * 1024)) ]; then
+              ARGS+=(-F "files[${INDEX}]=@${FILE}")
+              INDEX=$((INDEX + 1))
+            else
+              echo "Lewati lampiran $(basename "$FILE"): $((SIZE / 1024 / 1024)) MB (batas Discord)"
+            fi
+          done
+
+          curl -fsS -X POST "$DISCORD_WEBHOOK_URL" "${ARGS[@]}"
+          echo "Notifikasi Discord terkirim (${INDEX} lampiran)"

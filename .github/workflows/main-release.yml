@@ -1,0 +1,30 @@
+name: Mobile Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci-analysis.yml
+    secrets: inherit
+
+  build-android:
+    needs: [ci]
+    uses: ./.github/workflows/build-android.yml
+    secrets: inherit
+
+  release:
+    needs: [build-android]
+    uses: ./.github/workflows/github-release.yml
+    permissions:
+      contents: write
+
+  notify:
+    needs: [release]
+    uses: ./.github/workflows/notify-discord.yml
+    secrets: inherit
