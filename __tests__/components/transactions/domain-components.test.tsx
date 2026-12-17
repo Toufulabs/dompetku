@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
-import { CategoryFormSheet } from '@/components/categories/category-form-sheet';
+import { CategoryForm } from '@/components/categories/category-form';
 import { CategoryItem } from '@/components/categories/category-item';
-import { PeriodFormSheet } from '@/components/periods/period-form-sheet';
+import { PeriodForm } from '@/components/periods/period-form';
 import { PeriodItem } from '@/components/periods/period-item';
 import { PeriodPicker } from '@/components/periods/period-picker';
 import { TransactionForm } from '@/components/transactions/transaction-form';
@@ -153,17 +153,11 @@ describe('PeriodItem & PeriodPicker', () => {
   });
 });
 
-describe('CategoryFormSheet', () => {
-  it('validasi nama kosong dan terlalu panjang', async () => {
+describe('CategoryForm', () => {
+  it('validasi nama kosong, submit kategori baru, dan mode edit', async () => {
     const onSubmit = jest.fn();
-    const { getByText, getByPlaceholderText, rerender } = await render(
-      <CategoryFormSheet
-        visible
-        category={null}
-        isSubmitting={false}
-        onClose={jest.fn()}
-        onSubmit={onSubmit}
-      />,
+    const { getByText, getByPlaceholderText } = await render(
+      <CategoryForm category={null} isSubmitting={false} onSubmit={onSubmit} />,
     );
     await fireEvent.press(getByText('Tambah Kategori'));
     expect(getByText('Nama kategori wajib diisi.')).toBeTruthy();
@@ -178,29 +172,31 @@ describe('CategoryFormSheet', () => {
       color: expect.any(String),
     });
 
-    await rerender(
-      <CategoryFormSheet
-        visible
+  });
+
+  it('mode edit memakai nilai kategori yang ada', async () => {
+    const onSubmit = jest.fn();
+    const { getByText } = await render(
+      <CategoryForm
         category={makeCategory({ isSystem: true })}
-        isSubmitting
-        onClose={jest.fn()}
+        isSubmitting={false}
         onSubmit={onSubmit}
       />,
     );
-    expect(getByText('Edit Kategori')).toBeTruthy();
-    expect(getByText('Kategori bawaan: hanya nama yang bisa diubah.')).toBeTruthy();
+    expect(getByText('Simpan Perubahan')).toBeTruthy();
+    await fireEvent.press(getByText('Simpan Perubahan'));
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: 'Makanan',
+      type: 'expense',
+      icon: 'label',
+      color: '#F97316',
+    });
   });
 
   it('menolak nama lebih dari 32 karakter', async () => {
     const onSubmit = jest.fn();
     const { getByText, getByPlaceholderText } = await render(
-      <CategoryFormSheet
-        visible
-        category={null}
-        isSubmitting={false}
-        onClose={jest.fn()}
-        onSubmit={onSubmit}
-      />,
+      <CategoryForm category={null} isSubmitting={false} onSubmit={onSubmit} />,
     );
     const input = getByPlaceholderText('Contoh: Kopi');
     await fireEvent.changeText(input, 'a'.repeat(33));
@@ -212,18 +208,11 @@ describe('CategoryFormSheet', () => {
   });
 });
 
-describe('PeriodFormSheet', () => {
+describe('PeriodForm', () => {
   it('validasi dan submit periode baru', async () => {
     const onSubmit = jest.fn();
-    const { getByText, getByPlaceholderText, rerender } = await render(
-      <PeriodFormSheet
-        visible
-        period={null}
-        defaultSortOrder={3}
-        isSubmitting={false}
-        onClose={jest.fn()}
-        onSubmit={onSubmit}
-      />,
+    const { getByText, getByPlaceholderText } = await render(
+      <PeriodForm period={null} defaultSortOrder={3} isSubmitting={false} onSubmit={onSubmit} />,
     );
     await fireEvent.press(getByText('Tambah Periode'));
     expect(getByText('Nama periode wajib diisi.')).toBeTruthy();
@@ -237,18 +226,12 @@ describe('PeriodFormSheet', () => {
     await fireEvent.press(getByText('Tambah Periode'));
     expect(onSubmit).toHaveBeenCalledWith({ name: 'Gajian', sortOrder: 4 });
 
-    await rerender(
-      <PeriodFormSheet
-        visible
-        period={period1}
-        defaultSortOrder={1}
-        isSubmitting={false}
-        onClose={jest.fn()}
-        onSubmit={onSubmit}
-      />,
+    const edit = await render(
+      <PeriodForm period={period1} defaultSortOrder={1} isSubmitting={false} onSubmit={onSubmit} />,
     );
-    expect(getByText('Edit Periode')).toBeTruthy();
-    expect(getByText('Simpan Perubahan')).toBeTruthy();
+    expect(edit.getByText('Simpan Perubahan')).toBeTruthy();
+    await fireEvent.press(edit.getByText('Simpan Perubahan'));
+    expect(onSubmit).toHaveBeenLastCalledWith({ name: 'Periode 1', sortOrder: 1 });
   });
 });
 

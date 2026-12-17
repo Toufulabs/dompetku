@@ -406,11 +406,7 @@ describe('CategoriesScreen', () => {
     jest.clearAllMocks();
     categoriesMock.mockReturnValue(queryState([food]));
     periodsMock.mockReturnValue(queryState([period1]));
-    createCategoryMock.mockReturnValue(mutate());
-    updateCategoryMock.mockReturnValue(mutate());
     deleteCategoryMock.mockReturnValue(mutate());
-    createPeriodMock.mockReturnValue(mutate());
-    updatePeriodMock.mockReturnValue(mutate());
     deletePeriodMock.mockReturnValue(mutate());
     confirmMock.mockResolvedValue(true);
   });
@@ -436,58 +432,46 @@ describe('CategoriesScreen', () => {
     expect(empty.getByText('Belum ada kategori')).toBeTruthy();
   });
 
-  it('membuat dan mengubah kategori', async () => {
-    const createMutate = jest.fn<(input: unknown) => unknown>();
-    const updateMutate = jest.fn<(input: unknown) => unknown>();
-    createCategoryMock.mockReturnValue({ mutateAsync: createMutate, isPending: false });
-    updateCategoryMock.mockReturnValue({ mutateAsync: updateMutate, isPending: false });
-    const { getByText, getByLabelText, getByPlaceholderText } = await render(<CategoriesScreen />);
+  it('mengarahkan ke layar tambah/edit kategori dan periode', async () => {
+    const { getByText, getByLabelText } = await render(<CategoriesScreen />);
 
     await fireEvent.press(getByLabelText('Tambah kategori'));
-    await fireEvent.changeText(getByPlaceholderText('Contoh: Kopi'), 'Kopi');
-    await fireEvent.press(getByText('Tambah Kategori'));
-    await waitFor(() =>
-      expect(createMutate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Kopi' })),
-    );
+    expect(mockRouter.push).toHaveBeenCalledWith('/category/new');
 
     await fireEvent.press(getByLabelText('Edit Makanan'));
-    expect(getByText('Edit Kategori')).toBeTruthy();
-    await fireEvent.press(getByText('Simpan Perubahan'));
-    await waitFor(() =>
-      expect(updateMutate).toHaveBeenCalledWith({
-        id: 'cat-1',
-        input: { name: 'Makanan', color: '#F97316', icon: 'label' },
-      }),
-    );
-  });
-
-  it('menangani kegagalan submit kategori', async () => {
-    createCategoryMock.mockReturnValue({
-      mutateAsync: jest.fn(async () => {
-        throw new Error('gagal');
-      }),
-      isPending: false,
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/category/[id]',
+      params: { id: 'cat-1' },
     });
-    const { getByText, getByLabelText, getByPlaceholderText } = await render(<CategoriesScreen />);
-    await fireEvent.press(getByLabelText('Tambah kategori'));
-    await fireEvent.changeText(getByPlaceholderText('Contoh: Kopi'), 'Kopi');
-    await fireEvent.press(getByText('Tambah Kategori'));
-    await waitFor(() => expect(getByText('Kategori Baru')).toBeTruthy());
-    expect(getByPlaceholderText('Contoh: Kopi').props.value).toBe('Kopi');
+
+    await fireEvent.press(getByText('Periode'));
+    expect(getByText('Periode 1')).toBeTruthy();
+    expect(getByText('Urutan periode menentukan posisi pada pilihan transaksi dan dashboard.')).toBeTruthy();
+
+    await fireEvent.press(getByLabelText('Tambah periode'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/period/new');
+
+    await fireEvent.press(getByLabelText('Edit Periode 1'));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/period/[id]',
+      params: { id: 'period-1' },
+    });
   });
 
-  it('menghapus kategori dengan konfirmasi', async () => {
-    const deleteMutate = jest.fn<(id: string) => unknown>();
-    deleteCategoryMock.mockReturnValue({ mutateAsync: deleteMutate, isPending: false });
-    const { getByLabelText } = await render(<CategoriesScreen />);
+  it('menghapus kategori dan periode dengan konfirmasi', async () => {
+    const deleteCategoryMutate = jest.fn<(id: string) => unknown>();
+    const deletePeriodMutate = jest.fn<(id: string) => unknown>();
+    deleteCategoryMock.mockReturnValue({ mutateAsync: deleteCategoryMutate, isPending: false });
+    deletePeriodMock.mockReturnValue({ mutateAsync: deletePeriodMutate, isPending: false });
+    const { getByText, getByLabelText } = await render(<CategoriesScreen />);
 
     confirmMock.mockResolvedValueOnce(false);
     await fireEvent.press(getByLabelText('Hapus Makanan'));
-    expect(deleteMutate).not.toHaveBeenCalled();
+    expect(deleteCategoryMutate).not.toHaveBeenCalled();
 
     confirmMock.mockResolvedValueOnce(true);
     await fireEvent.press(getByLabelText('Hapus Makanan'));
-    await waitFor(() => expect(deleteMutate).toHaveBeenCalledWith('cat-1'));
+    await waitFor(() => expect(deleteCategoryMutate).toHaveBeenCalledWith('cat-1'));
 
     deleteCategoryMock.mockReturnValue({
       mutateAsync: jest.fn(async () => {
@@ -497,40 +481,21 @@ describe('CategoriesScreen', () => {
     });
     confirmMock.mockResolvedValueOnce(true);
     await fireEvent.press(getByLabelText('Hapus Makanan'));
-  });
-
-  it('mengelola periode pada tab periode', async () => {
-    const createMutate = jest.fn<(input: unknown) => unknown>();
-    const updateMutate = jest.fn<(input: unknown) => unknown>();
-    const deleteMutate = jest.fn<(id: string) => unknown>();
-    createPeriodMock.mockReturnValue({ mutateAsync: createMutate, isPending: false });
-    updatePeriodMock.mockReturnValue({ mutateAsync: updateMutate, isPending: false });
-    deletePeriodMock.mockReturnValue({ mutateAsync: deleteMutate, isPending: false });
-    const { getByText, getByLabelText, getByPlaceholderText } = await render(<CategoriesScreen />);
 
     await fireEvent.press(getByText('Periode'));
-    expect(getByText('Periode 1')).toBeTruthy();
-    expect(getByText('Urutan periode menentukan posisi pada pilihan transaksi dan dashboard.')).toBeTruthy();
-
-    await fireEvent.press(getByLabelText('Tambah periode'));
-    await fireEvent.changeText(getByPlaceholderText('Contoh: Gajian Januari'), 'Gajian');
-    await fireEvent.press(getByText('Tambah Periode'));
-    await waitFor(() =>
-      expect(createMutate).toHaveBeenCalledWith(expect.objectContaining({ name: 'Gajian' })),
-    );
-
-    await fireEvent.press(getByLabelText('Edit Periode 1'));
-    await fireEvent.press(getByText('Simpan Perubahan'));
-    await waitFor(() =>
-      expect(updateMutate).toHaveBeenCalledWith({
-        id: 'period-1',
-        input: expect.objectContaining({ name: 'Periode 1' }),
-      }),
-    );
-
     confirmMock.mockResolvedValueOnce(true);
     await fireEvent.press(getByLabelText('Hapus Periode 1'));
-    await waitFor(() => expect(deleteMutate).toHaveBeenCalledWith('period-1'));
+    await waitFor(() => expect(deletePeriodMutate).toHaveBeenCalledWith('period-1'));
+
+    deletePeriodMock.mockReturnValue({
+      mutateAsync: jest.fn(async () => {
+        throw new Error('gagal');
+      }),
+      isPending: false,
+    });
+    confirmMock.mockResolvedValueOnce(true);
+    await fireEvent.press(getByLabelText('Hapus Periode 1'));
+    await fireEvent.press(getByLabelText('Hapus Periode 1'));
   });
 
   it('menampilkan state periode loading/error/kosong', async () => {
@@ -624,10 +589,8 @@ describe('Refresh dan penutupan sheet', () => {
     deletePeriodMock.mockReturnValue(mutate());
   });
 
-  it('CategoriesScreen menjalankan refresh dan menutup kedua form sheet', async () => {
-    const { container, getByText, getByLabelText, getAllByLabelText } = await render(
-      <CategoriesScreen />,
-    );
+  it('CategoriesScreen menjalankan refresh', async () => {
+    const { container } = await render(<CategoriesScreen />);
     const refreshProps = container.queryAll(
       (node) => Boolean(node.props.refreshControl?.props?.onRefresh),
     );
@@ -635,15 +598,6 @@ describe('Refresh dan penutupan sheet', () => {
     await act(async () => {
       refreshProps.forEach((node) => node.props.refreshControl.props.onRefresh());
     });
-
-    await fireEvent.press(getByLabelText('Tambah kategori'));
-    const closeCategory = getAllByLabelText('Tutup');
-    await fireEvent.press(closeCategory[closeCategory.length - 1]);
-
-    await fireEvent.press(getByText('Periode'));
-    await fireEvent.press(getByLabelText('Tambah periode'));
-    const closePeriod = getAllByLabelText('Tutup');
-    await fireEvent.press(closePeriod[closePeriod.length - 1]);
   });
 
   it('TransactionsScreen merender pemisah dan memanggil refresh', async () => {
