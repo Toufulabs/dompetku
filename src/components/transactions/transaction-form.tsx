@@ -94,8 +94,7 @@ export const TransactionForm = ({ transaction }: TransactionFormProps) => {
     }
   };
 
-  const handleDelete = async () => {
-    if (!transaction) return;
+  const handleDelete = async (id: string) => {
     const confirmed = await confirm({
       title: 'Hapus Transaksi?',
       message: 'Transaksi yang dihapus tidak dapat dikembalikan.',
@@ -105,7 +104,7 @@ export const TransactionForm = ({ transaction }: TransactionFormProps) => {
     if (!confirmed) return;
 
     try {
-      await deleteTransaction.mutateAsync(transaction.id);
+      await deleteTransaction.mutateAsync(id);
       router.back();
     } catch {
     }
@@ -180,11 +179,11 @@ export const TransactionForm = ({ transaction }: TransactionFormProps) => {
           className="mt-2"
         />
 
-        {isEditing ? (
+        {transaction ? (
           <Button
             label="Hapus Transaksi"
             variant="ghost"
-            onPress={handleDelete}
+            onPress={() => handleDelete(transaction.id)}
             isLoading={deleteTransaction.isPending}
             fullWidth
           />
