@@ -95,8 +95,8 @@ const DashboardScreen = () => {
         <ErrorState
           message="Gagal memuat ringkasan. Periksa koneksi internet Anda."
           onRetry={() => {
-            refetch();
-            refetchSummary();
+            void refetch();
+            void refetchSummary();
           }}
         />
       </View>

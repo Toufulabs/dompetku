@@ -30,12 +30,18 @@ export const SHORT_MONTH_NAMES = [
 
 export const DAY_NAMES = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as const;
 
+const groupThousands = (digits: string): string => {
+  const groups: string[] = [];
+  for (let end = digits.length; end > 0; end -= 3) {
+    groups.unshift(digits.slice(Math.max(0, end - 3), end));
+  }
+  return groups.join('.');
+};
+
 export const formatCurrency = (amount: number): string => {
   const rounded = Math.round(Number.isFinite(amount) ? amount : 0);
   const sign = rounded < 0 ? '-' : '';
-  const grouped = Math.abs(rounded)
-    .toString()
-    .replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const grouped = groupThousands(Math.abs(rounded).toString());
   return `${sign}Rp${grouped}`;
 };
 
@@ -56,7 +62,7 @@ export const parseCurrencyInput = (value: string): number => {
 export const formatAmountInput = (value: string): string => {
   const digits = value.replace(/[^\d]/g, '');
   if (digits.length === 0) return '';
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return groupThousands(digits);
 };
 
 export const formatDate = (value: Date | string): string => {
