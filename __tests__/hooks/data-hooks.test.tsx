@@ -360,6 +360,16 @@ describe('hook dengan userId null dan argumen default', () => {
     await act(async () => {
       await deleteTx.result.current.mutateAsync('tx-1');
     });
+
+    expect(categories.create).toHaveBeenCalledTimes(1);
+    expect(categories.update).toHaveBeenCalledTimes(1);
+    expect(categories.remove).toHaveBeenCalledWith('cat-1');
+    expect(periods.create).toHaveBeenCalledTimes(1);
+    expect(periods.update).toHaveBeenCalledTimes(1);
+    expect(periods.remove).toHaveBeenCalledWith('period-1');
+    expect(transactions.create).toHaveBeenCalledTimes(1);
+    expect(transactions.update).toHaveBeenCalledTimes(1);
+    expect(transactions.remove).toHaveBeenCalledWith('tx-1');
   });
 
   it('useTransactions tanpa argumen memakai default', async () => {
