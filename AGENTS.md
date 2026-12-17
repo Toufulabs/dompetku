@@ -125,6 +125,7 @@ src/
   services/       # akses data (Supabase)
   stores/         # zustand
   types/          # type/interface
+__tests__/        # semua unit test (mirror src/) + test-utils/ untuk fixture & helper
 ```
 
 ## Rules

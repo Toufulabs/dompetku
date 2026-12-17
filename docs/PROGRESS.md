@@ -149,6 +149,42 @@ bertanda tangan, membuat GitHub Release berisi `dompetku-vX.Y.Z.apk` (universal)
 `dompetku-vX.Y.Z-<abi>.apk` (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`), lalu kirim
 notifikasi Discord.
 
+## Unit test & coverage
+
+- Stack: **Jest + `jest-expo` + `@testing-library/react-native`** (resmi Expo, mendukung
+  render komponen RN & `renderHook`; React 19 tanpa `react-test-renderer`).
+- Konfigurasi: `jest.config.js` (preset `jest-expo`, `setupFilesAfterEnv: jest.setup.ts`,
+  alias `@/` → `src`, `@/assets/` → `assets`, coverage `text` + `lcov` ke `coverage/`),
+  mock global di `jest.setup.ts` (AsyncStorage, expo-web-browser, expo-router, LinearGradient).
+- Lokasi test: semua file `*.test.{ts,tsx}` dan helper (`test-utils/`) dikumpulkan di folder
+  root `__tests__/` dengan struktur mirror `src/` (mis. `src/lib/api/client.ts` → `__tests__/lib/api/client.test.ts`,
+  `src/app/(tabs)/dashboard.tsx` → `__tests__/app/screens-tabs.test.tsx`); jangan
+  menaruh test berdampingan di dalam `src/`.
+- Perintah: `npm test`, `npm run test:watch`, `npm run test:coverage` (Jest jalan langsung
+  di host lewat `node_modules/.bin/jest`; tidak memakai container/EAS).
+- Coverage dikirim ke Sonar lewat `sonar.javascript.lcov.reportPaths=coverage/lcov.info`.
+- Status: **257 test / 25 suite lulus**, coverage global **100% statement, branch, function,
+  dan line** (ditegakkan lewat `coverageThreshold` 100% di `jest.config.js`).
+  Semua modul `src/` tercakup: `lib` (termasuk `supabase.ts` dan helper `env.ts`), `services`,
+  `stores`, `hooks`, `components`, `app` (semua screen & layout), dan `providers`.
+- Helper test ada di `__tests__/test-utils/`: `fixtures.ts` (data dummy domain),
+  `query-wrapper.tsx` (QueryClientProvider untuk `renderHook`), `style-mock.js` (stub CSS).
+- Catatan RNTL v14: `render`, `renderHook`, `unmount`, dan `fireEvent.*` semuanya async
+  (wajib `await`); `unmount()` juga harus di-`await` agar cleanup efek berjalan.
+
+## Kualitas kode (SonarQube)
+
+- Konfigurasi ada di `sonar-project.properties` (project key `dompetku`, `sonar.sources=src`).
+- Scan lokal: `npm run sonar` (butuh `SONAR_TOKEN` & `SONAR_HOST_URL` di `.env`;
+  `sonar-project.properties` dan `.scannerwork/` di-ignore git).
+- Aturan yang pernah kena dan sudah diperbaiki:
+  - `typescript:S9383` — promise tidak di-`void`/`await` (contoh: `refetch()` di `onRetry`
+    `dashboard.tsx` harus `void refetch()`).
+  - `typescript:S8786` — regex dengan backtracking super-linear
+    (`/\B(?=(\d{3})+(?!\d))/g` di `format.ts`) diganti helper `groupThousands` (loop)
+    untuk `formatCurrency` & `formatAmountInput`.
+- Target: pertahankan 0 bugs / 0 code smells (reliability & sqale rating A).
+
 ## Belum dikerjakan / ide berikutnya
 
 - iOS build: aktifkan lagi job `build-ios` + isi secret iOS setelah punya Apple Developer Program.
