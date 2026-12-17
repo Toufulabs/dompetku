@@ -4,7 +4,7 @@
 
 # Dompetku
 
-**Catat, atur, dan pantau keuangan bulananmu — rapi dan tanpa ribet.**
+**Catat, atur, dan pantau keuangan bulananmu rapi dan tanpa ribet.**
 
 [![Expo SDK](https://img.shields.io/badge/Expo-SDK%2058-000020?logo=expo&logoColor=white)](https://expo.dev)
 [![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=black)](https://reactnative.dev)
@@ -26,13 +26,13 @@
 ## Unduh Aplikasi
 
 APK Android terbaru tersedia di halaman
-[Releases](../../releases) — pilih versi **universal** (semua perangkat) atau
+[Releases](../../releases) pilih versi **universal** (semua perangkat) atau
 per-ABI (`arm64-v8a` untuk mayoritas HP modern) agar ukuran lebih kecil.
 
 ## Lisensi & keterbukaan
 
 Yang dibagikan secara publik dari repositori ini adalah **aplikasi hasil build**
-(APK di halaman Releases) dan dokumentasinya — **bukan open source kode**.
+(APK di halaman Releases) dan dokumentasinya **bukan open source kode**.
 
 - Kode sumber bersifat proprietary; semua hak cipta dilindungi (`LICENSE`).
 - Dilarang menyalin, memodifikasi, atau mendistribusikan ulang kode sumber tanpa
