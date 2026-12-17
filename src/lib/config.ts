@@ -12,5 +12,10 @@ export const AppConfig = {
   ),
 } as const;
 
-export const isSupabaseConfigured =
-  AppConfig.supabaseUrl.startsWith('http') && AppConfig.supabaseKey.length > 20;
+export const isSupabaseConfiguredWith = (url: string, key: string): boolean =>
+  url.startsWith('http') && key.length > 20;
+
+export const isSupabaseConfigured = isSupabaseConfiguredWith(
+  AppConfig.supabaseUrl,
+  AppConfig.supabaseKey,
+);
