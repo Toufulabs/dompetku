@@ -52,3 +52,10 @@ example
 *.jks
 *.keystore
 *.b64
+
+# sonarcube
+sonar-project.properties
+.scannerwork
+
+# test coverage
+coverage
