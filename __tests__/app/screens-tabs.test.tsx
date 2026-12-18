@@ -8,7 +8,7 @@ import TabsLayout from '@/app/(tabs)/_layout';
 import { useCategories, useCreateCategory, useDeleteCategory, useUpdateCategory } from '@/hooks/use-categories';
 import { useCreatePeriod, useDeletePeriod, usePeriods, useUpdatePeriod } from '@/hooks/use-periods';
 import { useActivePeriod, useMonthlySummary, useTotalSummary } from '@/hooks/use-summary';
-import { useTransactions } from '@/hooks/use-transactions';
+import { useInfiniteTransactions, useTransactions } from '@/hooks/use-transactions';
 import { useCurrentUser, useAuthReady, useSignOut } from '@/hooks/use-auth';
 import { useIsDarkMode, useThemeMode } from '@/hooks/use-theme';
 import { APP_VERSION } from '@/lib/app-info';
@@ -73,6 +73,7 @@ jest.mock('@/hooks/use-summary', () => ({
 
 jest.mock('@/hooks/use-transactions', () => ({
   useTransactions: jest.fn(),
+  useInfiniteTransactions: jest.fn(),
 }));
 
 jest.mock('@/stores/confirm-store', () => ({ confirm: jest.fn() }));
@@ -89,6 +90,7 @@ const activePeriodMock = useActivePeriod as unknown as jest.Mock<(...args: any[]
 const monthlySummaryMock = useMonthlySummary as unknown as jest.Mock<(...args: any[]) => any>;
 const totalSummaryMock = useTotalSummary as unknown as jest.Mock<(...args: any[]) => any>;
 const transactionsMock = useTransactions as unknown as jest.Mock<(...args: any[]) => any>;
+const infiniteTransactionsMock = useInfiniteTransactions as unknown as jest.Mock<(...args: any[]) => any>;
 const currentUserMock = useCurrentUser as unknown as jest.Mock<(...args: any[]) => any>;
 const authReadyMock = useAuthReady as unknown as jest.Mock<(...args: any[]) => any>;
 const signOutMock = useSignOut as unknown as jest.Mock<(...args: any[]) => any>;
@@ -111,6 +113,21 @@ const queryState = (data: unknown, extra: Record<string, unknown> = {}) => ({
   isLoading: false,
   isError: false,
   isRefetching: false,
+  refetch: jest.fn(async () => undefined),
+  ...extra,
+});
+
+const infiniteState = (items: unknown, extra: Record<string, unknown> = {}) => ({
+  data:
+    items === undefined
+      ? undefined
+      : { pages: [{ items: items ?? [], nextOffset: null, hasMore: false }] },
+  isLoading: false,
+  isError: false,
+  isRefetching: false,
+  hasNextPage: false,
+  isFetchingNextPage: false,
+  fetchNextPage: jest.fn(async () => undefined),
   refetch: jest.fn(async () => undefined),
   ...extra,
 });
@@ -305,7 +322,7 @@ describe('TransactionsScreen', () => {
     jest.clearAllMocks();
     periodsMock.mockReturnValue(queryState([period1, period2]));
     categoriesMock.mockReturnValue(queryState([food]));
-    transactionsMock.mockReturnValue(queryState([transaction]));
+    infiniteTransactionsMock.mockReturnValue(infiniteState([transaction]));
   });
 
   it('merender daftar, total, urutan, dan navigasi detail', async () => {
@@ -313,7 +330,7 @@ describe('TransactionsScreen', () => {
     expect(getAllByText('Transaksi').length).toBeGreaterThan(0);
     expect(getByText('1 transaksi · -Rp25.000')).toBeTruthy();
     expect(getByText('Makan siang')).toBeTruthy();
-    expect(transactionsMock).toHaveBeenCalledWith({
+    expect(infiniteTransactionsMock).toHaveBeenCalledWith({
       periodId: null,
       categoryId: null,
       type: null,
@@ -328,7 +345,7 @@ describe('TransactionsScreen', () => {
     });
 
     await fireEvent.press(getByLabelText('Urutkan tanggal'));
-    expect(transactionsMock).toHaveBeenLastCalledWith(expect.objectContaining({ ascending: true }));
+    expect(infiniteTransactionsMock).toHaveBeenLastCalledWith(expect.objectContaining({ ascending: true }));
 
     await fireEvent.press(getByLabelText('Tambah transaksi'));
     expect(mockRouter.push).toHaveBeenCalledWith('/transaction/new');
@@ -352,47 +369,88 @@ describe('TransactionsScreen', () => {
 
     await fireEvent.press(getByText('Periode'));
     await fireEvent.press(getByText('Periode 1'));
-    expect(transactionsMock).toHaveBeenLastCalledWith(
+    expect(infiniteTransactionsMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ periodId: 'period-1' }),
     );
     expect(getAllByText('Periode 1').length).toBeGreaterThan(0);
 
     await fireEvent.press(getByText('Kategori'));
     await fireEvent.press(getByText('Makanan'));
-    expect(transactionsMock).toHaveBeenLastCalledWith(
+    expect(infiniteTransactionsMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ categoryId: 'cat-1' }),
     );
 
     await fireEvent.press(getByText('Tipe'));
     const incomeOptions = getAllByText('Pemasukan');
     await fireEvent.press(incomeOptions[incomeOptions.length - 1]);
-    expect(transactionsMock).toHaveBeenLastCalledWith(
+    expect(infiniteTransactionsMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ type: 'income' }),
     );
 
     await waitFor(() => expect(getAllByText('Pemasukan')).toHaveLength(1));
     await fireEvent.press(getByText('Pemasukan'));
     await fireEvent.press(getByText('Semua Tipe'));
-    expect(transactionsMock).toHaveBeenLastCalledWith(
+    expect(infiniteTransactionsMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ type: null }),
     );
   });
 
   it('menampilkan loading, error, dan kosong', async () => {
-    transactionsMock.mockReturnValue(queryState(undefined, { isLoading: true }));
+    infiniteTransactionsMock.mockReturnValue(infiniteState(undefined, { isLoading: true }));
     const loading = await render(<TransactionsScreen />);
     expect(loading.getByText('Memuat transaksi...')).toBeTruthy();
 
     const refetch = jest.fn(async () => undefined);
-    transactionsMock.mockReturnValue(queryState(undefined, { isError: true, refetch }));
+    infiniteTransactionsMock.mockReturnValue(infiniteState(undefined, { isError: true, refetch }));
     const error = await render(<TransactionsScreen />);
     expect(error.getByText('Gagal memuat transaksi. Periksa koneksi internet Anda.')).toBeTruthy();
     await fireEvent.press(error.getByText('Coba Lagi'));
     expect(refetch).toHaveBeenCalled();
 
-    transactionsMock.mockReturnValue(queryState([]));
+    infiniteTransactionsMock.mockReturnValue(infiniteState([]));
     const empty = await render(<TransactionsScreen />);
     expect(empty.getByText('Belum ada transaksi')).toBeTruthy();
+  });
+
+  it('memuat halaman berikutnya saat scroll mendekati akhir', async () => {
+    const triggerScroll = async (node: { props: Record<string, any> }) => {
+      await act(async () => {
+        node.props.onLayout({ nativeEvent: { layout: { height: 100, width: 100 } } });
+        node.props.onContentSizeChange(100, 1000);
+        node.props.onScroll({
+          nativeEvent: {
+            contentOffset: { y: 950 },
+            contentSize: { height: 1000, width: 100 },
+            layoutMeasurement: { height: 100, width: 100 },
+          },
+        });
+      });
+    };
+
+    const fetchNextPage = jest.fn(async () => undefined);
+    infiniteTransactionsMock.mockReturnValue(
+      infiniteState([transaction], { hasNextPage: true, fetchNextPage }),
+    );
+    const first = await render(<TransactionsScreen />);
+    await triggerScroll(first.getByTestId('transactions-list'));
+    expect(fetchNextPage).toHaveBeenCalled();
+
+    const fetchWhileLoading = jest.fn(async () => undefined);
+    infiniteTransactionsMock.mockReturnValue(
+      infiniteState([transaction], {
+        hasNextPage: true,
+        isFetchingNextPage: true,
+        fetchNextPage: fetchWhileLoading,
+      }),
+    );
+    const second = await render(<TransactionsScreen />);
+    await triggerScroll(second.getByTestId('transactions-list'));
+    expect(fetchWhileLoading).not.toHaveBeenCalled();
+
+    infiniteTransactionsMock.mockReturnValue(infiniteState([transaction]));
+    const third = await render(<TransactionsScreen />);
+    await triggerScroll(third.getByTestId('transactions-list'));
+    expect(third.getByText('Makan siang')).toBeTruthy();
   });
 });
 
@@ -603,8 +661,8 @@ describe('Refresh dan penutupan sheet', () => {
   it('TransactionsScreen merender pemisah dan memanggil refresh', async () => {
     periodsMock.mockReturnValue(queryState([period1]));
     categoriesMock.mockReturnValue(queryState([food]));
-    transactionsMock.mockReturnValue(
-      queryState([transaction, makeTransaction({ id: 'tx-2', description: 'Kopi' })]),
+    infiniteTransactionsMock.mockReturnValue(
+      infiniteState([transaction, makeTransaction({ id: 'tx-2', description: 'Kopi' })]),
     );
     const { container, getByText } = await render(<TransactionsScreen />);
     expect(getByText('Kopi')).toBeTruthy();
@@ -615,7 +673,7 @@ describe('Refresh dan penutupan sheet', () => {
     await act(async () => {
       refreshNodes.forEach((node) => node.props.refreshControl.props.onRefresh());
     });
-    expect(transactionsMock).toHaveBeenCalled();
+    expect(infiniteTransactionsMock).toHaveBeenCalled();
   });
 });
 });
@@ -733,13 +791,13 @@ describe('Cabang tambahan tampilan tab', () => {
       makeTransaction({ id: 't1', categoryId: null, type: 'income', amount: 50000 }),
       makeTransaction({ id: 't2', categoryId: 'cat-1' }),
     ];
-    transactionsMock.mockReturnValue(queryState(items));
+    infiniteTransactionsMock.mockReturnValue(infiniteState(items));
     const { getByPlaceholderText, getByText } = await render(<TransactionsScreen />);
     await fireEvent.changeText(getByPlaceholderText('Cari deskripsi transaksi...'), 'kopi');
     await act(async () => {
       jest.advanceTimersByTime(400);
     });
-    expect(transactionsMock).toHaveBeenLastCalledWith(
+    expect(infiniteTransactionsMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ search: 'kopi' }),
     );
     expect(getByText('2 transaksi · Rp25.000')).toBeTruthy();

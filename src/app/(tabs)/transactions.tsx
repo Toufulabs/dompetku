@@ -14,7 +14,7 @@ import { EmptyState, ErrorState } from '@/components/ui/states';
 import { TextField } from '@/components/ui/text-field';
 import { useCategories } from '@/hooks/use-categories';
 import { usePeriods } from '@/hooks/use-periods';
-import { useTransactions } from '@/hooks/use-transactions';
+import { useInfiniteTransactions } from '@/hooks/use-transactions';
 import { formatCurrency } from '@/lib/utils/format';
 import type { Transaction, TransactionType } from '@/types';
 
@@ -48,8 +48,11 @@ const TransactionsScreen = () => {
     [periodId, categoryId, type, debouncedSearch, ascending],
   );
 
-  const transactionsQuery = useTransactions(filter);
-  const transactions = transactionsQuery.data ?? [];
+  const transactionsQuery = useInfiniteTransactions(filter);
+  const transactions = useMemo(
+    () => transactionsQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [transactionsQuery.data],
+  );
   const categories = categoriesQuery.data ?? [];
   const periods = periodsQuery.data ?? [];
   const categoryById = new Map(categories.map((category) => [category.id, category]));
@@ -139,6 +142,7 @@ const TransactionsScreen = () => {
           />
         ) : (
           <FlatList
+            testID="transactions-list"
             data={transactions}
             keyExtractor={(item) => item.id}
             contentContainerClassName="px-5 pb-48 pt-2"
@@ -161,6 +165,19 @@ const TransactionsScreen = () => {
             )}
             onRefresh={() => void transactionsQuery.refetch()}
             refreshing={transactionsQuery.isRefetching}
+            onEndReached={() => {
+              if (transactionsQuery.hasNextPage && !transactionsQuery.isFetchingNextPage) {
+                void transactionsQuery.fetchNextPage();
+              }
+            }}
+            onEndReachedThreshold={0.5}
+            ListFooterComponent={
+              transactionsQuery.isFetchingNextPage ? (
+                <View className="pt-2">
+                  <TransactionListSkeleton count={2} />
+                </View>
+              ) : undefined
+            }
           />
         )}
       </View>
