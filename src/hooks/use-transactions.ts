@@ -1,8 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '@/lib/errors';
 import { queryKeys } from '@/lib/query-keys';
-import { transactionsService } from '@/services/transactions.service';
-import { useAuthStore } from '@/stores/auth-store';
+import { TRANSACTIONS_PAGE_SIZE, transactionsService } from '@/services/transactions.service';
 import { showToast } from '@/stores/toast-store';
 import type { TransactionFilter, TransactionInput } from '@/types';
 
@@ -16,7 +15,23 @@ export const useTransactions = (
 ) =>
   useQuery({
     queryKey: queryKeys.transactions.list(filter),
-    queryFn: () => transactionsService.list(filter),
+    queryFn: () => transactionsService.list(filter, { limit: TRANSACTIONS_PAGE_SIZE, offset: 0 }),
+    select: (page) => page.items,
+    placeholderData: keepPreviousData,
+    enabled: options.enabled ?? true,
+  });
+
+export const useInfiniteTransactions = (
+  filter: TransactionFilter = {},
+  options: TransactionQueryOptions = {},
+) =>
+  useInfiniteQuery({
+    queryKey: queryKeys.transactions.infinite(filter),
+    queryFn: ({ pageParam }) =>
+      transactionsService.list(filter, { limit: TRANSACTIONS_PAGE_SIZE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) =>
+      lastPage.hasMore && lastPage.nextOffset !== null ? lastPage.nextOffset : undefined,
     placeholderData: keepPreviousData,
     enabled: options.enabled ?? true,
   });
@@ -30,16 +45,20 @@ export const useTransaction = (id: string | null) =>
 
 const useInvalidateTransactions = () => {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+  return async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.summary.all }),
+    ]);
+  };
 };
 
 export const useCreateTransaction = () => {
-  const userId = useAuthStore((state) => state.user?.id ?? null);
   const invalidate = useInvalidateTransactions();
 
   return useMutation({
     mutationFn: (input: TransactionInput) =>
-      transactionsService.create(userId as string, input),
+      transactionsService.create(input),
     onSuccess: async () => {
       await invalidate();
       showToast('Transaksi tersimpan.', 'success');

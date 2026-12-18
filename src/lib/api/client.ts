@@ -1,7 +1,12 @@
 import { AppConfig } from '@/lib/config';
 import { ApiError, NETWORK_ERROR_MESSAGE, OFFLINE_MESSAGE, apiErrorFromPayload } from '@/lib/errors';
-import { supabase } from '@/lib/supabase';
+import { tokenStore } from '@/lib/token-store';
 import type { ApiRequestOptions, ApiErrorPayload, HttpMethod, QueryParams } from '@/types';
+
+interface TokenResponse {
+  accessToken: string;
+  refreshToken: string;
+}
 
 const buildUrl = (path: string, params?: QueryParams): string => {
   const base = AppConfig.apiBaseUrl.replace(/\/$/, '');
@@ -16,11 +21,6 @@ const buildUrl = (path: string, params?: QueryParams): string => {
   return query.length > 0 ? `${url}?${query}` : url;
 };
 
-const getAccessToken = async (): Promise<string | null> => {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.access_token ?? null;
-};
-
 const parseErrorPayload = async (response: Response): Promise<ApiErrorPayload> => {
   try {
     const text = await response.text();
@@ -29,6 +29,31 @@ const parseErrorPayload = async (response: Response): Promise<ApiErrorPayload> =
     return typeof parsed === 'object' && parsed !== null ? parsed : {};
   } catch {
     return {};
+  }
+};
+
+const refreshAccessToken = async (): Promise<string | null> => {
+  const refreshToken = await tokenStore.getRefreshToken();
+  if (!refreshToken) return null;
+
+  try {
+    const response = await fetch(buildUrl('/api/v1/auth/refresh'), {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!response.ok) {
+      await tokenStore.clear();
+      return null;
+    }
+    const data = (await response.json()) as TokenResponse;
+    await tokenStore.setTokens({
+      accessToken: data.accessToken,
+      refreshToken: data.refreshToken,
+    });
+    return data.accessToken;
+  } catch {
+    return null;
   }
 };
 
@@ -54,17 +79,28 @@ const request = async <T>(path: string, options: ApiRequestOptions = {}): Promis
   };
 
   if (withAuth) {
-    const token = await getAccessToken();
+    const token = await tokenStore.getAccessToken();
     if (token) requestHeaders.Authorization = `Bearer ${token}`;
   }
 
-  try {
-    const response = await fetch(buildUrl(path, params), {
+  const send = (headersToSend: Record<string, string>) =>
+    fetch(buildUrl(path, params), {
       method: method as HttpMethod,
-      headers: requestHeaders,
+      headers: headersToSend,
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
+
+  try {
+    let response = await send(requestHeaders);
+
+    if (response.status === 401 && withAuth) {
+      const refreshedToken = await refreshAccessToken();
+      if (refreshedToken) {
+        requestHeaders.Authorization = `Bearer ${refreshedToken}`;
+        response = await send(requestHeaders);
+      }
+    }
 
     if (!response.ok) {
       const payload = await parseErrorPayload(response);

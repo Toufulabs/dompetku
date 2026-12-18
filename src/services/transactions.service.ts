@@ -1,101 +1,99 @@
-import { toApiError } from '@/lib/errors';
-import { supabase } from '@/lib/supabase';
+import { apiClient } from '@/lib/api/client';
 import { parseDateOnly, toDateOnly } from '@/lib/utils/format';
-import type { Transaction, TransactionFilter, TransactionInput, TransactionRow } from '@/types';
+import type { Transaction, TransactionFilter, TransactionInput, TransactionPage, TransactionType } from '@/types';
 
-const TABLE = 'transactions';
+interface TransactionResponse {
+  id: string;
+  userId: string;
+  periodId: string;
+  categoryId: string | null;
+  type: TransactionType;
+  description: string;
+  amount: number;
+  transactionDate: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
-const toNumber = (value: number | string | null): number => {
-  if (typeof value === 'number') return Math.round(value);
-  if (typeof value === 'string') return Math.round(Number.parseFloat(value) || 0);
-  return 0;
-};
+interface TransactionListResponse {
+  items: TransactionResponse[];
+  nextOffset: number | null;
+  hasMore: boolean;
+}
 
-const toTransaction = (row: TransactionRow): Transaction => ({
+export interface TransactionPageRequest {
+  limit?: number;
+  offset?: number;
+}
+
+export const TRANSACTIONS_PAGE_SIZE = 10;
+
+export const toTransaction = (row: TransactionResponse): Transaction => ({
   id: row.id,
-  userId: row.user_id,
-  periodId: row.period_id,
-  categoryId: row.category_id,
+  userId: row.userId,
+  periodId: row.periodId,
+  categoryId: row.categoryId,
   type: row.type,
   description: row.description ?? '',
-  amount: toNumber(row.amount),
-  transactionDate: parseDateOnly(row.transaction_date),
-  createdAt: new Date(row.created_at),
-  updatedAt: new Date(row.updated_at),
+  amount: Math.round(row.amount),
+  transactionDate: parseDateOnly(row.transactionDate),
+  createdAt: new Date(row.createdAt),
+  updatedAt: new Date(row.updatedAt),
 });
 
-const buildInsertPayload = (userId: string, input: TransactionInput) => ({
-  user_id: userId,
-  period_id: input.periodId,
-  category_id: input.categoryId,
+const buildPayload = (input: TransactionInput) => ({
+  periodId: input.periodId,
+  categoryId: input.categoryId,
   type: input.type,
   description: input.description.trim(),
   amount: input.amount,
-  transaction_date: toDateOnly(input.transactionDate),
+  transactionDate: toDateOnly(input.transactionDate),
 });
 
-const list = async (filter: TransactionFilter): Promise<Transaction[]> => {
-  let query = supabase.from(TABLE).select('*');
-
-  if (filter.periodId) query = query.eq('period_id', filter.periodId);
-  if (filter.categoryId) query = query.eq('category_id', filter.categoryId);
-  if (filter.type) query = query.eq('type', filter.type);
-
-  const search = filter.search?.trim();
-  if (search) query = query.ilike('description', `%${search}%`);
-
-  const ascending = filter.ascending ?? false;
-  const { data, error } = await query
-    .order('transaction_date', { ascending })
-    .order('created_at', { ascending });
-
-  if (error) throw toApiError(error);
-  return ((data ?? []) as TransactionRow[]).map(toTransaction);
+const list = async (
+  filter: TransactionFilter,
+  page: TransactionPageRequest = {},
+): Promise<TransactionPage> => {
+  const limit = page.limit ?? TRANSACTIONS_PAGE_SIZE;
+  const offset = page.offset ?? 0;
+  const data = await apiClient.get<TransactionListResponse>('/api/v1/transactions', {
+    params: {
+      periodId: filter.periodId,
+      categoryId: filter.categoryId,
+      type: filter.type,
+      search: filter.search?.trim() || undefined,
+      ascending: filter.ascending ? 'true' : undefined,
+      limit,
+      offset,
+    },
+  });
+  return {
+    items: (data.items ?? []).map(toTransaction),
+    nextOffset: data.nextOffset ?? null,
+    hasMore: Boolean(data.hasMore),
+  };
 };
 
 const getById = async (id: string): Promise<Transaction> => {
-  const { data, error } = await supabase.from(TABLE).select('*').eq('id', id).limit(1);
-  if (error) throw toApiError(error);
-  const rows = (data ?? []) as TransactionRow[];
-  if (rows.length === 0) {
-    throw toApiError({ message: 'Transaksi tidak ditemukan.', status: 404, code: '404' });
-  }
-  return toTransaction(rows[0]);
+  const data = await apiClient.get<TransactionResponse>(`/api/v1/transactions/${id}`);
+  return toTransaction(data);
 };
 
-const create = async (userId: string, input: TransactionInput): Promise<Transaction> => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .insert(buildInsertPayload(userId, input))
-    .select()
-    .single();
-
-  if (error) throw toApiError(error);
-  return toTransaction(data as TransactionRow);
+const create = async (input: TransactionInput): Promise<Transaction> => {
+  const data = await apiClient.post<TransactionResponse>('/api/v1/transactions', buildPayload(input));
+  return toTransaction(data);
 };
 
 const update = async (id: string, input: TransactionInput): Promise<Transaction> => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .update({
-      period_id: input.periodId,
-      category_id: input.categoryId,
-      type: input.type,
-      description: input.description.trim(),
-      amount: input.amount,
-      transaction_date: toDateOnly(input.transactionDate),
-    })
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) throw toApiError(error);
-  return toTransaction(data as TransactionRow);
+  const data = await apiClient.patch<TransactionResponse>(
+    `/api/v1/transactions/${id}`,
+    buildPayload(input),
+  );
+  return toTransaction(data);
 };
 
 const remove = async (id: string): Promise<void> => {
-  const { error } = await supabase.from(TABLE).delete().eq('id', id);
-  if (error) throw toApiError(error);
+  await apiClient.delete<void>(`/api/v1/transactions/${id}`);
 };
 
 export const transactionsService = {

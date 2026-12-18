@@ -1,4 +1,4 @@
-import type { ApiErrorPayload } from '@/types';
+import type { ApiErrorPayload, ApiErrorResponse } from '@/types';
 
 export class ApiError extends Error {
   readonly status: number;
@@ -65,4 +65,10 @@ export const errorMessage = (error: unknown): string => {
 export const apiErrorFromPayload = (
   payload: ApiErrorPayload,
   status: number,
-): ApiError => new ApiError(payload.message ?? GENERIC_ERROR_MESSAGE, status, payload.code, payload.details);
+): ApiError => {
+  const envelope = (payload as ApiErrorResponse).error;
+  const message = envelope?.message ?? payload.message ?? GENERIC_ERROR_MESSAGE;
+  const code = envelope?.code ?? payload.code;
+  const details = envelope?.details ?? payload.details;
+  return new ApiError(message, status, code, details);
+};

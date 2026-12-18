@@ -52,6 +52,7 @@ describe('toApiError', () => {
     expect(error.message).toBe('Pesan server');
     expect(error.status).toBe(401);
     expect(error.details).toEqual({ a: 1 });
+    expect(toApiError({ message: 'Tanpa status' }).status).toBe(400);
   });
 
   it('jatuh ke pesan generik untuk input kosong', () => {

@@ -38,7 +38,7 @@ const AuthCallbackScreen = () => {
       }
 
       try {
-        await authService.exchangeCodeForSession(params.code);
+        await authService.exchangeLoginCode(params.code);
       } catch (error) {
         if (isMounted) setErrorMessage(toMessage(error));
         return;

@@ -11,7 +11,7 @@ export const useCategories = () => {
 
   return useQuery({
     queryKey: queryKeys.categories.list(userId),
-    queryFn: () => categoriesService.list(userId as string),
+    queryFn: () => categoriesService.list(),
     enabled: Boolean(userId),
   });
 };
@@ -19,16 +19,19 @@ export const useCategories = () => {
 const useInvalidateCategories = () => {
   const queryClient = useQueryClient();
   const userId = useAuthStore((state) => state.user?.id ?? null);
-  return () =>
-    queryClient.invalidateQueries({ queryKey: queryKeys.categories.list(userId) });
+  return async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories.list(userId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.summary.all }),
+    ]);
+  };
 };
 
 export const useCreateCategory = () => {
-  const userId = useAuthStore((state) => state.user?.id ?? null);
   const invalidate = useInvalidateCategories();
 
   return useMutation({
-    mutationFn: (input: CategoryInput) => categoriesService.create(userId as string, input),
+    mutationFn: (input: CategoryInput) => categoriesService.create(input),
     onSuccess: async (category) => {
       await invalidate();
       showToast(`Kategori "${category.name}" ditambahkan.`, 'success');

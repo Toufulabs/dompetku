@@ -49,7 +49,7 @@ jest.mock('@/hooks/use-transactions', () => ({
 jest.mock('@/services/auth.service', () => ({
   authService: {
     getCurrentUser: jest.fn(),
-    exchangeCodeForSession: jest.fn(),
+    exchangeLoginCode: jest.fn(),
   },
 }));
 
@@ -65,7 +65,7 @@ const isDarkMock = useIsDarkMode as unknown as jest.Mock<(...args: any[]) => any
 const themeModeMock = useThemeMode as unknown as jest.Mock<(...args: any[]) => any>;
 const transactionMock = useTransaction as unknown as jest.Mock<(...args: any[]) => any>;
 const getCurrentUserMock = authService.getCurrentUser as unknown as jest.Mock<(...args: any[]) => any>;
-const exchangeMock = authService.exchangeCodeForSession as unknown as jest.Mock<(...args: any[]) => any>;
+const exchangeMock = authService.exchangeLoginCode as unknown as jest.Mock<(...args: any[]) => any>;
 
 describe('RootLayout', () => {
   beforeEach(() => {

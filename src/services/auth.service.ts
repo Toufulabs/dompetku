@@ -1,23 +1,23 @@
 import * as WebBrowser from 'expo-web-browser';
+import { apiClient } from '@/lib/api/client';
 import { getOAuthCallbackUrl } from '@/lib/auth-redirect';
-import { ApiError, toApiError } from '@/lib/errors';
-import { supabase } from '@/lib/supabase';
+import { AppConfig } from '@/lib/config';
+import { ApiError } from '@/lib/errors';
+import { tokenStore } from '@/lib/token-store';
 import type { AuthUser } from '@/types';
-import type { User } from '@supabase/supabase-js';
 
-export const toAuthUser = (user: User | null): AuthUser | null => {
-  if (!user) return null;
-  const metadata = (user.user_metadata ?? {}) as Record<string, unknown>;
-  const fullName = metadata.full_name ?? metadata.name;
-  const avatar = metadata.avatar_url ?? metadata.picture;
-  const fallbackName = user.email?.split('@')[0] ?? 'Pengguna';
+interface TokenResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: AuthUser;
+}
 
-  return {
-    id: user.id,
-    email: user.email ?? '',
-    displayName: typeof fullName === 'string' && fullName.length > 0 ? fullName : fallbackName,
-    avatarUrl: typeof avatar === 'string' ? avatar : null,
-  };
+type AuthListener = (user: AuthUser | null) => void;
+
+const listeners = new Set<AuthListener>();
+
+const emitAuthChange = (user: AuthUser | null): void => {
+  listeners.forEach((listener) => listener(user));
 };
 
 const extractParam = (url: string, key: string): string | null => {
@@ -29,59 +29,44 @@ const extractParam = (url: string, key: string): string | null => {
   return new URLSearchParams(fragment).get(key);
 };
 
-const ensureUser = async (): Promise<AuthUser> => {
-  const { data } = await supabase.auth.getSession();
-  const user = toAuthUser(data.session?.user ?? null);
-  if (!user) {
-    throw new ApiError('Sesi login tidak terbentuk. Silakan coba lagi.', 401, 'no_session');
-  }
-  return user;
-};
+let pendingExchange: { code: string; promise: Promise<AuthUser> } | null = null;
 
-let pendingCodeExchange: { code: string; promise: Promise<void> } | null = null;
-
-const exchangeCodeForSession = (code: string): Promise<void> => {
-  if (pendingCodeExchange?.code === code) {
-    return pendingCodeExchange.promise;
+const exchangeLoginCode = (code: string): Promise<AuthUser> => {
+  if (pendingExchange?.code === code) {
+    return pendingExchange.promise;
   }
 
-  const promise = supabase.auth
-    .exchangeCodeForSession(code)
-    .then(async ({ error }) => {
-      if (!error) return;
-      if (error.message.toLowerCase().includes('invalid flow state')) {
-        const { data } = await supabase.auth.getSession();
-        if (data.session) return;
-      }
-      throw toApiError(error);
+  const promise = apiClient
+    .post<TokenResponse>('/api/v1/auth/exchange', { code }, { withAuth: false })
+    .then(async (data) => {
+      await tokenStore.setTokens({
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+      });
+      emitAuthChange(data.user);
+      return data.user;
     })
     .catch((error: unknown) => {
-      pendingCodeExchange = null;
+      pendingExchange = null;
       throw error;
     });
 
-  pendingCodeExchange = { code, promise };
+  pendingExchange = { code, promise };
   return promise;
 };
 
 const signInWithGoogle = async (): Promise<AuthUser> => {
-  const redirectTo = getOAuthCallbackUrl();
+  const baseUrl = AppConfig.apiBaseUrl.replace(/\/$/, '');
+  if (!baseUrl) {
+    throw new ApiError('Alamat server API belum diatur.', 500, 'api_not_configured');
+  }
 
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo,
-      skipBrowserRedirect: true,
-      queryParams: { prompt: 'select_account' },
-    },
-  });
-
-  if (error) throw toApiError(error);
-  if (!data.url) throw new ApiError('URL login Google tidak tersedia.', 500, 'no_oauth_url');
+  const redirectUri = getOAuthCallbackUrl();
+  const startUrl = `${baseUrl}/api/v1/auth/google/start?redirect_uri=${encodeURIComponent(redirectUri)}`;
 
   await WebBrowser.warmUpAsync().catch(() => undefined);
 
-  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  const result = await WebBrowser.openAuthSessionAsync(startUrl, redirectUri);
 
   if (result.type === 'cancel' || result.type === 'dismiss') {
     throw new ApiError('Login dibatalkan.', 499, 'cancelled');
@@ -96,48 +81,59 @@ const signInWithGoogle = async (): Promise<AuthUser> => {
   }
 
   const code = extractParam(result.url, 'code');
-  if (code) {
-    await exchangeCodeForSession(code);
-    return ensureUser();
-  }
-
-  const accessToken = extractParam(result.url, 'access_token');
-  const refreshToken = extractParam(result.url, 'refresh_token');
-  if (!accessToken || !refreshToken) {
+  if (!code) {
     throw new ApiError(
-      `Login tidak mengembalikan sesi. Daftarkan URL "${redirectTo}" di Supabase → Authentication → URL Configuration → Redirect URLs.`,
+      `Login tidak mengembalikan kode. Pastikan URL "${redirectUri}" diizinkan di server.`,
       400,
-      'missing_token',
+      'missing_code',
     );
   }
 
-  const { error: sessionError } = await supabase.auth.setSession({
-    access_token: accessToken,
-    refresh_token: refreshToken,
-  });
-  if (sessionError) throw toApiError(sessionError);
-  return ensureUser();
+  return exchangeLoginCode(code);
 };
 
 const signOut = async (): Promise<void> => {
-  const { error } = await supabase.auth.signOut();
-  if (error) throw toApiError(error);
+  const accessToken = await tokenStore.getAccessToken();
+  const refreshToken = await tokenStore.getRefreshToken();
+
+  try {
+    if (accessToken) {
+      await apiClient.post<void>(
+        '/api/v1/auth/logout',
+        refreshToken ? { refreshToken } : undefined,
+      );
+    }
+  } catch {
+  } finally {
+    await tokenStore.clear();
+    emitAuthChange(null);
+  }
 };
 
 const getCurrentUser = async (): Promise<AuthUser | null> => {
-  const { data } = await supabase.auth.getSession();
-  return toAuthUser(data.session?.user ?? null);
+  const accessToken = await tokenStore.getAccessToken();
+  if (!accessToken) return null;
+
+  try {
+    return await apiClient.get<AuthUser>('/api/v1/me');
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      await tokenStore.clear();
+      return null;
+    }
+    throw error;
+  }
 };
 
-const onAuthStateChange = (callback: (user: AuthUser | null) => void) => {
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-    callback(toAuthUser(session?.user ?? null));
-  });
-  return () => data.subscription.unsubscribe();
+const onAuthStateChange = (callback: AuthListener) => {
+  listeners.add(callback);
+  return () => {
+    listeners.delete(callback);
+  };
 };
 
 export const authService = {
-  exchangeCodeForSession,
+  exchangeLoginCode,
   signInWithGoogle,
   signOut,
   getCurrentUser,

@@ -1,17 +1,34 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
-import { useCategories } from '@/hooks/use-categories';
 import { usePeriods } from '@/hooks/use-periods';
-import { useTransactions } from '@/hooks/use-transactions';
-import { calculateMonthlySummary } from '@/lib/finance/summary';
+import { queryKeys } from '@/lib/query-keys';
+import { summaryService } from '@/services/summary.service';
 import { useSelectedPeriodStore } from '@/stores/selected-period-store';
 import type { MonthlySummary } from '@/types';
+
+const EMPTY_SUMMARY: MonthlySummary = {
+  periodId: null,
+  periodName: null,
+  totalIncome: 0,
+  totalExpenses: 0,
+  remainingBalance: 0,
+  expensesByCategory: [],
+  transactionCount: 0,
+};
+
+interface MonthlySummaryResult {
+  summary: MonthlySummary;
+  isLoading: boolean;
+  isError: boolean;
+  refetch: () => void;
+}
 
 export const useActivePeriod = () => {
   const periodsQuery = usePeriods();
   const periodId = useSelectedPeriodStore((state) => state.periodId);
   const setPeriodId = useSelectedPeriodStore((state) => state.setPeriodId);
 
-  const periods = periodsQuery.data ?? [];
+  const periods = useMemo(() => periodsQuery.data ?? [], [periodsQuery.data]);
   const activePeriod = periods.find((period) => period.id === periodId) ?? periods[0] ?? null;
 
   useEffect(() => {
@@ -30,67 +47,24 @@ export const useActivePeriod = () => {
   };
 };
 
-export const useTotalSummary = (): MonthlySummaryResult => {
-  const transactionsQuery = useTransactions({});
-  const categoriesQuery = useCategories();
-
-  const transactions = useMemo(() => transactionsQuery.data ?? [], [transactionsQuery.data]);
-  const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
-
-  const summary = useMemo(
-    () =>
-      calculateMonthlySummary({
-        periodId: null,
-        periodName: 'Semua Periode',
-        transactions,
-        categories,
-      }),
-    [transactions, categories],
-  );
+const useSummaryQuery = (periodId: string | null): MonthlySummaryResult => {
+  const summaryQuery = useQuery({
+    queryKey: queryKeys.summary.detail(periodId),
+    queryFn: () => summaryService.get(periodId),
+    enabled: periodId === null || Boolean(periodId),
+  });
 
   return {
-    summary,
-    isLoading: transactionsQuery.isLoading,
-    isError: transactionsQuery.isError,
+    summary: summaryQuery.data ?? { ...EMPTY_SUMMARY, periodId },
+    isLoading: summaryQuery.isLoading,
+    isError: summaryQuery.isError,
     refetch: () => {
-      void transactionsQuery.refetch();
+      void summaryQuery.refetch();
     },
   };
 };
 
-interface MonthlySummaryResult {
-  summary: MonthlySummary;
-  isLoading: boolean;
-  isError: boolean;
-  refetch: () => void;
-}
+export const useTotalSummary = (): MonthlySummaryResult => useSummaryQuery(null);
 
-export const useMonthlySummary = (periodId: string | null): MonthlySummaryResult => {
-  const transactionsQuery = useTransactions({ periodId }, { enabled: Boolean(periodId) });
-  const categoriesQuery = useCategories();
-  const periodsQuery = usePeriods();
-
-  const transactions = useMemo(() => transactionsQuery.data ?? [], [transactionsQuery.data]);
-  const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
-  const periodName = periodsQuery.data?.find((period) => period.id === periodId)?.name ?? null;
-
-  const summary = useMemo(
-    () =>
-      calculateMonthlySummary({
-        periodId,
-        periodName,
-        transactions,
-        categories,
-      }),
-    [periodId, periodName, transactions, categories],
-  );
-
-  return {
-    summary,
-    isLoading: transactionsQuery.isLoading,
-    isError: transactionsQuery.isError,
-    refetch: () => {
-      void transactionsQuery.refetch();
-    },
-  };
-};
+export const useMonthlySummary = (periodId: string | null): MonthlySummaryResult =>
+  useSummaryQuery(periodId);

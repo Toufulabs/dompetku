@@ -31,6 +31,15 @@ describe('queryKeys', () => {
         ascending: true,
       }),
     ).toEqual(['transactions', 'list', 'p1', 'c1', 'income', 'kopi', true]);
+    expect(queryKeys.transactions.infinite({ periodId: 'p1', ascending: true })).toEqual([
+      'transactions',
+      'infinite',
+      'p1',
+      null,
+      null,
+      '',
+      true,
+    ]);
     expect(queryKeys.transactions.detail('t1')).toEqual(['transactions', 'detail', 't1']);
   });
 });

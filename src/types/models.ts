@@ -113,3 +113,9 @@ export interface MonthlySummary {
   expensesByCategory: CategoryExpense[];
   transactionCount: number;
 }
+
+export interface TransactionPage {
+  items: Transaction[];
+  nextOffset: number | null;
+  hasMore: boolean;
+}

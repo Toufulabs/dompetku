@@ -17,3 +17,13 @@ export interface ApiErrorPayload {
   code?: string;
   details?: unknown;
 }
+
+export interface ApiErrorBody {
+  code?: string;
+  message?: string;
+  details?: unknown;
+}
+
+export interface ApiErrorResponse {
+  error?: ApiErrorBody;
+}

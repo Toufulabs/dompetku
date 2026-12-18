@@ -1,18 +1,30 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import * as WebBrowser from 'expo-web-browser';
-import { supabase } from '@/lib/supabase';
-import { authService, toAuthUser } from '@/services/auth.service';
-import type { User } from '@supabase/supabase-js';
+import { apiClient } from '@/lib/api/client';
+import { ApiError } from '@/lib/errors';
+import { tokenStore } from '@/lib/token-store';
+import { authService } from '@/services/auth.service';
+import { makeUser } from '../test-utils/fixtures';
 
-jest.mock('@/lib/supabase', () => ({
-  supabase: {
-    auth: {
-      getSession: jest.fn(),
-      signInWithOAuth: jest.fn(),
-      exchangeCodeForSession: jest.fn(),
-      setSession: jest.fn(),
-      signOut: jest.fn(),
-      onAuthStateChange: jest.fn(),
+jest.mock('@/lib/api/client', () => ({
+  apiClient: { get: jest.fn(), post: jest.fn() },
+}));
+
+jest.mock('@/lib/token-store', () => ({
+  tokenStore: {
+    getAccessToken: jest.fn(),
+    getRefreshToken: jest.fn(),
+    setTokens: jest.fn(),
+    clear: jest.fn(),
+  },
+}));
+
+let mockApiBaseUrl = 'https://api.test/';
+
+jest.mock('@/lib/config', () => ({
+  AppConfig: {
+    get apiBaseUrl() {
+      return mockApiBaseUrl;
     },
   },
 }));
@@ -21,262 +33,209 @@ jest.mock('@/lib/auth-redirect', () => ({
   getOAuthCallbackUrl: jest.fn(() => 'dompetkurn://auth/callback'),
 }));
 
-const auth = supabase.auth as unknown as {
-  getSession: jest.Mock<(...args: any[]) => any>;
-  signInWithOAuth: jest.Mock<(...args: any[]) => any>;
-  exchangeCodeForSession: jest.Mock<(...args: any[]) => any>;
-  setSession: jest.Mock<(...args: any[]) => any>;
-  signOut: jest.Mock<(...args: any[]) => any>;
-  onAuthStateChange: jest.Mock<(...args: any[]) => any>;
-};
+const getMock = jest.mocked(apiClient.get);
+const postMock = jest.mocked(apiClient.post);
+const getAccessToken = jest.mocked(tokenStore.getAccessToken);
+const getRefreshToken = jest.mocked(tokenStore.getRefreshToken);
+const setTokens = jest.mocked(tokenStore.setTokens);
+const clearTokens = jest.mocked(tokenStore.clear);
 const openAuthSessionAsync = WebBrowser.openAuthSessionAsync as unknown as jest.Mock<(...args: any[]) => any>;
 const warmUpAsync = WebBrowser.warmUpAsync as unknown as jest.Mock<(...args: any[]) => any>;
 
-const user = {
-  id: 'u1',
-  email: 'wildan@example.com',
-  user_metadata: { full_name: 'Wildan Fathir', avatar_url: 'https://avatar.test/a.png' },
-} as unknown as User;
+const user = makeUser();
+const tokenResponse = {
+  accessToken: 'access-1',
+  refreshToken: 'refresh-1',
+  user,
+};
 
-const sessionResult = { data: { session: { access_token: 'tok', user } } };
-
-describe('toAuthUser', () => {
-  it('mengembalikan null untuk user null', () => {
-    expect(toAuthUser(null)).toBeNull();
-  });
-
-  it('memetakan metadata lengkap', () => {
-    expect(toAuthUser(user)).toEqual({
-      id: 'u1',
-      email: 'wildan@example.com',
-      displayName: 'Wildan Fathir',
-      avatarUrl: 'https://avatar.test/a.png',
-    });
-  });
-
-  it('memakai name/picture dan fallback email', () => {
-    const named = { ...user, user_metadata: { name: 'Nama', picture: 'http://p' } } as unknown as User;
-    expect(toAuthUser(named)).toMatchObject({ displayName: 'Nama', avatarUrl: 'http://p' });
-
-    const fallback = { id: 'u2', email: 'budi@example.com' } as unknown as User;
-    expect(toAuthUser(fallback)).toMatchObject({
-      displayName: 'budi',
-      avatarUrl: null,
-      email: 'budi@example.com',
-    });
-
-    const anonymous = { id: 'u3', email: null, user_metadata: null } as unknown as User;
-    expect(toAuthUser(anonymous)).toMatchObject({
-      displayName: 'Pengguna',
-      email: '',
-      avatarUrl: null,
-    });
-  });
-});
-
-describe('exchangeCodeForSession', () => {
+describe('authService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-  });
-
-  it('menukar kode sekali untuk panggilan ganda dengan kode sama', async () => {
-    auth.exchangeCodeForSession.mockResolvedValue({ error: null });
-    const first = authService.exchangeCodeForSession('code-dedupe');
-    const second = authService.exchangeCodeForSession('code-dedupe');
-    await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
-    expect(auth.exchangeCodeForSession).toHaveBeenCalledTimes(1);
-
-    await authService.exchangeCodeForSession('code-dedupe');
-    expect(auth.exchangeCodeForSession).toHaveBeenCalledTimes(1);
-  });
-
-  it('menganggap sukses bila flow state invalid tetapi sesi sudah ada', async () => {
-    auth.exchangeCodeForSession.mockResolvedValue({
-      error: { message: 'invalid flow state, no valid flow state found' },
-    });
-    auth.getSession.mockResolvedValue(sessionResult);
-    await expect(authService.exchangeCodeForSession('code-flow-ok')).resolves.toBeUndefined();
-  });
-
-  it('melempar error bila flow state invalid tanpa sesi', async () => {
-    auth.exchangeCodeForSession.mockResolvedValue({
-      error: { message: 'Invalid Flow State!' },
-    });
-    auth.getSession.mockResolvedValue({ data: { session: null } });
-    await expect(authService.exchangeCodeForSession('code-flow-fail')).rejects.toMatchObject({
-      message: 'Invalid Flow State!',
-    });
-  });
-
-  it('melempar error lain dan mereset cache kode', async () => {
-    auth.exchangeCodeForSession.mockResolvedValueOnce({ error: { message: 'boom' } });
-    await expect(authService.exchangeCodeForSession('code-err')).rejects.toMatchObject({
-      message: 'boom',
-    });
-    auth.exchangeCodeForSession.mockResolvedValueOnce({ error: null });
-    await expect(authService.exchangeCodeForSession('code-err')).resolves.toBeUndefined();
-    expect(auth.exchangeCodeForSession).toHaveBeenCalledTimes(2);
-  });
-});
-
-describe('signInWithGoogle', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+    mockApiBaseUrl = 'https://api.test/';
     warmUpAsync.mockResolvedValue(undefined);
-    auth.signInWithOAuth.mockResolvedValue({ data: { url: 'https://oauth.test/auth' }, error: null });
-    auth.getSession.mockResolvedValue(sessionResult);
-  });
-
-  it('melempar error dari signInWithOAuth', async () => {
-    auth.signInWithOAuth.mockResolvedValue({ data: {}, error: { message: 'oauth down' } });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({ message: 'oauth down' });
-  });
-
-  it('melempar bila URL oauth tidak ada', async () => {
-    auth.signInWithOAuth.mockResolvedValue({ data: {}, error: null });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({
-      message: 'URL login Google tidak tersedia.',
-    });
-  });
-
-  it('melempar cancelled saat ditutup', async () => {
-    openAuthSessionAsync.mockResolvedValue({ type: 'cancel' });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({
-      message: 'Login dibatalkan.',
-      code: 'cancelled',
-    });
-    openAuthSessionAsync.mockResolvedValue({ type: 'dismiss' });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({ code: 'cancelled' });
-  });
-
-  it('melempar oauth_incomplete bila tidak sukses', async () => {
-    openAuthSessionAsync.mockResolvedValue({ type: 'locked' });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({ code: 'oauth_incomplete' });
-    openAuthSessionAsync.mockResolvedValue({ type: 'success', url: '' });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({ code: 'oauth_incomplete' });
-  });
-
-  it('melempar error dari provider', async () => {
+    getAccessToken.mockResolvedValue('access-1');
+    getRefreshToken.mockResolvedValue('refresh-1');
+    getMock.mockResolvedValue(user as never);
+    postMock.mockResolvedValue(tokenResponse as never);
     openAuthSessionAsync.mockResolvedValue({
       type: 'success',
-      url: 'dompetkurn://auth/callback?error_description=Access+denied',
-    });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({
-      message: 'Access denied',
-      code: 'oauth_error',
-    });
-
-    openAuthSessionAsync.mockResolvedValue({
-      type: 'success',
-      url: 'dompetkurn://auth/callback?error=access_denied',
-    });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({
-      message: 'access_denied',
+      url: 'dompetkurn://auth/callback?code=login-code',
     });
   });
 
-  it('menukar code dan mengembalikan user', async () => {
-    openAuthSessionAsync.mockResolvedValue({
-      type: 'success',
-      url: 'dompetkurn://auth/callback?code=code-signin',
-    });
-    auth.exchangeCodeForSession.mockResolvedValue({ error: null });
-    const result = await authService.signInWithGoogle();
-    expect(result.displayName).toBe('Wildan Fathir');
-    expect(auth.exchangeCodeForSession).toHaveBeenCalledWith('code-signin');
-  });
+  describe('exchangeLoginCode', () => {
+    it('menukar kode, menyimpan token, dan memberi tahu listener', async () => {
+      const listener = jest.fn();
+      const unsubscribe = authService.onAuthStateChange(listener);
 
-  it('meski warmUpAsync gagal tetap lanjut', async () => {
-    warmUpAsync.mockRejectedValue(new Error('warmup'));
-    openAuthSessionAsync.mockResolvedValue({
-      type: 'success',
-      url: 'dompetkurn://auth/callback?code=code-warmup',
-    });
-    auth.exchangeCodeForSession.mockResolvedValue({ error: null });
-    await expect(authService.signInWithGoogle()).resolves.toMatchObject({ id: 'u1' });
-  });
+      await expect(authService.exchangeLoginCode('code-1')).resolves.toEqual(user);
+      expect(postMock).toHaveBeenCalledWith(
+        '/api/v1/auth/exchange',
+        { code: 'code-1' },
+        { withAuth: false },
+      );
+      expect(setTokens).toHaveBeenCalledWith({
+        accessToken: 'access-1',
+        refreshToken: 'refresh-1',
+      });
+      expect(listener).toHaveBeenCalledWith(user);
 
-  it('memakai token dari fragment URL', async () => {
-    openAuthSessionAsync.mockResolvedValue({
-      type: 'success',
-      url: 'dompetkurn://auth/callback#access_token=at&refresh_token=rt',
-    });
-    auth.setSession.mockResolvedValue({ error: null });
-    const result = await authService.signInWithGoogle();
-    expect(result.id).toBe('u1');
-    expect(auth.setSession).toHaveBeenCalledWith({
-      access_token: 'at',
-      refresh_token: 'rt',
-    });
-  });
-
-  it('melempar bila setSession gagal', async () => {
-    openAuthSessionAsync.mockResolvedValue({
-      type: 'success',
-      url: 'dompetkurn://auth/callback#access_token=at&refresh_token=rt',
-    });
-    auth.setSession.mockResolvedValue({ error: { message: 'session gagal' } });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({ message: 'session gagal' });
-  });
-
-  it('melempar missing_token bila URL tanpa code/token', async () => {
-    openAuthSessionAsync.mockResolvedValue({
-      type: 'success',
-      url: 'dompetkurn://auth/callback?foo=bar',
-    });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({ code: 'missing_token' });
-  });
-
-  it('melempar no_session bila sesi tidak terbentuk', async () => {
-    openAuthSessionAsync.mockResolvedValue({
-      type: 'success',
-      url: 'dompetkurn://auth/callback?code=code-no-session',
-    });
-    auth.exchangeCodeForSession.mockResolvedValue({ error: null });
-    auth.getSession.mockResolvedValue({ data: { session: null } });
-    await expect(authService.signInWithGoogle()).rejects.toMatchObject({
-      message: 'Sesi login tidak terbentuk. Silakan coba lagi.',
-      code: 'no_session',
-    });
-  });
-});
-
-describe('signOut, getCurrentUser, onAuthStateChange', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('signOut sukses dan gagal', async () => {
-    auth.signOut.mockResolvedValueOnce({ error: null });
-    await expect(authService.signOut()).resolves.toBeUndefined();
-    auth.signOut.mockResolvedValueOnce({ error: { message: 'gagal keluar' } });
-    await expect(authService.signOut()).rejects.toMatchObject({ message: 'gagal keluar' });
-  });
-
-  it('getCurrentUser mengembalikan user atau null', async () => {
-    auth.getSession.mockResolvedValueOnce(sessionResult);
-    await expect(authService.getCurrentUser()).resolves.toMatchObject({ id: 'u1' });
-    auth.getSession.mockResolvedValueOnce({ data: { session: null } });
-    await expect(authService.getCurrentUser()).resolves.toBeNull();
-  });
-
-  it('onAuthStateChange meneruskan user dan mengembalikan unsubscribe', () => {
-    const unsubscribe = jest.fn();
-    let listener: (event: string, session: { user: User } | null) => void = () => undefined;
-    auth.onAuthStateChange.mockImplementation((callback: typeof listener) => {
-      listener = callback;
-      return { data: { subscription: { unsubscribe } } };
+      unsubscribe();
+      await authService.exchangeLoginCode('code-2');
+      expect(listener).toHaveBeenCalledTimes(1);
     });
 
-    const callback = jest.fn();
-    const stop = authService.onAuthStateChange(callback);
+    it('mendedupe panggilan dengan kode sama', async () => {
+      const first = authService.exchangeLoginCode('code-dedupe');
+      const second = authService.exchangeLoginCode('code-dedupe');
+      await expect(Promise.all([first, second])).resolves.toEqual([user, user]);
+      expect(postMock).toHaveBeenCalledTimes(1);
+    });
 
-    listener('SIGNED_IN', { user });
-    expect(callback).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'u1' }));
-    listener('SIGNED_OUT', null);
-    expect(callback).toHaveBeenLastCalledWith(null);
+    it('mereset cache kode saat gagal', async () => {
+      postMock.mockRejectedValueOnce(new ApiError('boom', 400));
+      await expect(authService.exchangeLoginCode('code-retry')).rejects.toMatchObject({
+        message: 'boom',
+      });
+      postMock.mockResolvedValueOnce(tokenResponse as never);
+      await expect(authService.exchangeLoginCode('code-retry')).resolves.toEqual(user);
+      expect(postMock).toHaveBeenCalledTimes(2);
+    });
+  });
 
-    stop();
-    expect(unsubscribe).toHaveBeenCalled();
+  describe('signInWithGoogle', () => {
+    it('membuka URL start backend lalu menukar kode', async () => {
+      const result = await authService.signInWithGoogle();
+      expect(result).toEqual(user);
+      expect(openAuthSessionAsync).toHaveBeenCalledWith(
+        'https://api.test/api/v1/auth/google/start?redirect_uri=dompetkurn%3A%2F%2Fauth%2Fcallback',
+        'dompetkurn://auth/callback',
+      );
+      expect(postMock).toHaveBeenCalledWith(
+        '/api/v1/auth/exchange',
+        { code: 'login-code' },
+        { withAuth: false },
+      );
+    });
+
+    it('melempar error bila api base url kosong', async () => {
+      mockApiBaseUrl = '';
+      await expect(authService.signInWithGoogle()).rejects.toMatchObject({
+        message: 'Alamat server API belum diatur.',
+        code: 'api_not_configured',
+      });
+    });
+
+    it('melempar cancelled saat ditutup', async () => {
+      openAuthSessionAsync.mockResolvedValue({ type: 'cancel' });
+      await expect(authService.signInWithGoogle()).rejects.toMatchObject({
+        message: 'Login dibatalkan.',
+        code: 'cancelled',
+      });
+      openAuthSessionAsync.mockResolvedValue({ type: 'dismiss' });
+      await expect(authService.signInWithGoogle()).rejects.toMatchObject({ code: 'cancelled' });
+    });
+
+    it('melempar oauth_incomplete bila tidak sukses', async () => {
+      openAuthSessionAsync.mockResolvedValue({ type: 'locked' });
+      await expect(authService.signInWithGoogle()).rejects.toMatchObject({ code: 'oauth_incomplete' });
+      openAuthSessionAsync.mockResolvedValue({ type: 'success', url: '' });
+      await expect(authService.signInWithGoogle()).rejects.toMatchObject({ code: 'oauth_incomplete' });
+    });
+
+    it('melempar error dari provider', async () => {
+      openAuthSessionAsync.mockResolvedValue({
+        type: 'success',
+        url: 'dompetkurn://auth/callback?error_description=Access+denied',
+      });
+      await expect(authService.signInWithGoogle()).rejects.toMatchObject({
+        message: 'Access denied',
+        code: 'oauth_error',
+      });
+
+      openAuthSessionAsync.mockResolvedValue({
+        type: 'success',
+        url: 'dompetkurn://auth/callback?error=access_denied',
+      });
+      await expect(authService.signInWithGoogle()).rejects.toMatchObject({
+        message: 'access_denied',
+      });
+    });
+
+    it('melempar missing_code bila URL tanpa kode', async () => {
+      openAuthSessionAsync.mockResolvedValue({
+        type: 'success',
+        url: 'dompetkurn://auth/callback?foo=bar',
+      });
+      await expect(authService.signInWithGoogle()).rejects.toMatchObject({ code: 'missing_code' });
+    });
+
+    it('membaca kode dari fragment URL dan warmUp gagal tetap lanjut', async () => {
+      warmUpAsync.mockRejectedValue(new Error('warmup'));
+      openAuthSessionAsync.mockResolvedValue({
+        type: 'success',
+        url: 'dompetkurn://auth/callback#code=fragment-code',
+      });
+      await expect(authService.signInWithGoogle()).resolves.toEqual(user);
+      expect(postMock).toHaveBeenCalledWith(
+        '/api/v1/auth/exchange',
+        { code: 'fragment-code' },
+        { withAuth: false },
+      );
+    });
+  });
+
+  describe('signOut', () => {
+    it('memanggil backend lalu membersihkan token dan memberi tahu listener', async () => {
+      const listener = jest.fn();
+      const unsubscribe = authService.onAuthStateChange(listener);
+      postMock.mockResolvedValue(undefined as never);
+
+      await authService.signOut();
+
+      expect(postMock).toHaveBeenCalledWith('/api/v1/auth/logout', { refreshToken: 'refresh-1' });
+      expect(clearTokens).toHaveBeenCalled();
+      expect(listener).toHaveBeenCalledWith(null);
+      unsubscribe();
+    });
+
+    it('tetap logout lokal saat tidak ada token atau server gagal', async () => {
+      getAccessToken.mockResolvedValueOnce(null);
+      await authService.signOut();
+      expect(postMock).not.toHaveBeenCalled();
+      expect(clearTokens).toHaveBeenCalled();
+
+      getAccessToken.mockResolvedValueOnce('access-1');
+      getRefreshToken.mockResolvedValueOnce(null);
+      postMock.mockRejectedValueOnce(new Error('network'));
+      await authService.signOut();
+      expect(postMock).toHaveBeenLastCalledWith('/api/v1/auth/logout', undefined);
+      expect(clearTokens).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('getCurrentUser', () => {
+    it('mengembalikan null saat tidak ada token', async () => {
+      getAccessToken.mockResolvedValue(null);
+      await expect(authService.getCurrentUser()).resolves.toBeNull();
+      expect(getMock).not.toHaveBeenCalled();
+    });
+
+    it('mengambil user dari /me', async () => {
+      await expect(authService.getCurrentUser()).resolves.toEqual(user);
+      expect(getMock).toHaveBeenCalledWith('/api/v1/me');
+    });
+
+    it('membersihkan token dan null saat 401', async () => {
+      getMock.mockRejectedValueOnce(new ApiError('expired', 401));
+      await expect(authService.getCurrentUser()).resolves.toBeNull();
+      expect(clearTokens).toHaveBeenCalled();
+    });
+
+    it('melempar ulang error non-401', async () => {
+      getMock.mockRejectedValueOnce(new ApiError('server down', 500));
+      await expect(authService.getCurrentUser()).rejects.toMatchObject({ status: 500 });
+    });
   });
 });

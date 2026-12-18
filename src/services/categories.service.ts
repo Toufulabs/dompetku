@@ -1,70 +1,56 @@
-import { toApiError } from '@/lib/errors';
-import { supabase } from '@/lib/supabase';
-import type { Category, CategoryInput, CategoryRow } from '@/types';
+import { apiClient } from '@/lib/api/client';
+import type { Category, CategoryInput, TransactionType } from '@/types';
 
-const TABLE = 'categories';
+interface CategoryResponse {
+  id: string;
+  userId: string | null;
+  name: string;
+  type: TransactionType;
+  icon: string;
+  color: string;
+  isSystem: boolean;
+}
 
-const CATEGORY_DELETE_MESSAGES = {
-  '23503': 'Kategori masih dipakai transaksi sehingga tidak bisa dihapus.',
-};
+interface CategoryListResponse {
+  items: CategoryResponse[];
+}
 
-export const toCategory = (row: CategoryRow): Category => ({
+export const toCategory = (row: CategoryResponse): Category => ({
   id: row.id,
-  userId: row.user_id,
+  userId: row.userId,
   name: row.name,
   type: row.type,
-  icon: row.icon ?? 'label',
-  color: row.color ?? '#888888',
-  isSystem: row.user_id === null,
+  icon: row.icon || 'label',
+  color: row.color || '#888888',
+  isSystem: row.isSystem,
 });
 
-const list = async (userId: string): Promise<Category[]> => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .select('*')
-    .or(`user_id.is.null,user_id.eq.${userId}`)
-    .order('name', { ascending: true });
-
-  if (error) throw toApiError(error);
-  return ((data ?? []) as CategoryRow[]).map(toCategory);
+const list = async (): Promise<Category[]> => {
+  const data = await apiClient.get<CategoryListResponse>('/api/v1/categories');
+  return (data.items ?? []).map(toCategory);
 };
 
-const create = async (userId: string, input: CategoryInput): Promise<Category> => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .insert({
-      user_id: userId,
-      name: input.name,
-      type: input.type,
-      icon: input.icon ?? 'label',
-      color: input.color,
-    })
-    .select()
-    .single();
-
-  if (error) throw toApiError(error, { '23505': 'Kategori dengan nama itu sudah ada.' });
-  return toCategory(data as CategoryRow);
+const create = async (input: CategoryInput): Promise<Category> => {
+  const data = await apiClient.post<CategoryResponse>('/api/v1/categories', {
+    name: input.name,
+    type: input.type,
+    icon: input.icon ?? 'label',
+    color: input.color,
+  });
+  return toCategory(data);
 };
 
 const update = async (id: string, input: Omit<CategoryInput, 'type'>): Promise<Category> => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .update({
-      name: input.name,
-      icon: input.icon ?? 'label',
-      color: input.color,
-    })
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) throw toApiError(error, { '23505': 'Kategori dengan nama itu sudah ada.' });
-  return toCategory(data as CategoryRow);
+  const data = await apiClient.patch<CategoryResponse>(`/api/v1/categories/${id}`, {
+    name: input.name,
+    icon: input.icon ?? 'label',
+    color: input.color,
+  });
+  return toCategory(data);
 };
 
 const remove = async (id: string): Promise<void> => {
-  const { error } = await supabase.from(TABLE).delete().eq('id', id);
-  if (error) throw toApiError(error, CATEGORY_DELETE_MESSAGES);
+  await apiClient.delete<void>(`/api/v1/categories/${id}`);
 };
 
 export const categoriesService = {

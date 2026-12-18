@@ -11,7 +11,7 @@ export const usePeriods = () => {
 
   return useQuery({
     queryKey: queryKeys.periods.list(userId),
-    queryFn: () => periodsService.list(userId as string),
+    queryFn: () => periodsService.list(),
     enabled: Boolean(userId),
   });
 };
@@ -19,16 +19,19 @@ export const usePeriods = () => {
 const useInvalidatePeriods = () => {
   const queryClient = useQueryClient();
   const userId = useAuthStore((state) => state.user?.id ?? null);
-  return () =>
-    queryClient.invalidateQueries({ queryKey: queryKeys.periods.list(userId) });
+  return async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.periods.list(userId) }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.summary.all }),
+    ]);
+  };
 };
 
 export const useCreatePeriod = () => {
-  const userId = useAuthStore((state) => state.user?.id ?? null);
   const invalidate = useInvalidatePeriods();
 
   return useMutation({
-    mutationFn: (input: PeriodInput) => periodsService.create(userId as string, input),
+    mutationFn: (input: PeriodInput) => periodsService.create(input),
     onSuccess: async (period: Period) => {
       await invalidate();
       showToast(`Periode "${period.name}" ditambahkan.`, 'success');

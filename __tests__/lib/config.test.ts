@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { AppConfig, isSupabaseConfigured, isSupabaseConfiguredWith } from '@/lib/config';
+import { AppConfig, isApiConfigured, isApiConfiguredWith } from '@/lib/config';
 import { readEnv } from '@/lib/env';
 
 describe('AppConfig', () => {
@@ -10,27 +10,23 @@ describe('AppConfig', () => {
   });
 
   it('membaca konfigurasi sebagai string', () => {
-    expect(typeof AppConfig.supabaseUrl).toBe('string');
-    expect(typeof AppConfig.supabaseKey).toBe('string');
     expect(typeof AppConfig.apiBaseUrl).toBe('string');
   });
 
-  it('isSupabaseConfigured mengikuti url dan panjang key', () => {
-    expect(typeof isSupabaseConfigured).toBe('boolean');
+  it('isApiConfigured mengikuti apiBaseUrl', () => {
+    expect(isApiConfigured).toBe(isApiConfiguredWith(AppConfig.apiBaseUrl));
   });
 });
 
-describe('isSupabaseConfiguredWith', () => {
-  it('true bila url http dan key cukup panjang', () => {
-    expect(isSupabaseConfiguredWith('https://abc.supabase.co', 'k'.repeat(21))).toBe(true);
-    expect(isSupabaseConfiguredWith('http://localhost:54321', 'k'.repeat(21))).toBe(true);
+describe('isApiConfiguredWith', () => {
+  it('true bila url berisi', () => {
+    expect(isApiConfiguredWith('http://localhost:5000')).toBe(true);
+    expect(isApiConfiguredWith('  http://10.0.2.2:5000  ')).toBe(true);
   });
 
-  it('false bila url bukan http atau key pendek', () => {
-    expect(isSupabaseConfiguredWith('ftp://abc', 'k'.repeat(21))).toBe(false);
-    expect(isSupabaseConfiguredWith('', 'k'.repeat(21))).toBe(false);
-    expect(isSupabaseConfiguredWith('https://abc.supabase.co', 'pendek')).toBe(false);
-    expect(isSupabaseConfiguredWith('https://abc.supabase.co', 'k'.repeat(20))).toBe(false);
+  it('false bila url kosong atau spasi', () => {
+    expect(isApiConfiguredWith('')).toBe(false);
+    expect(isApiConfiguredWith('   ')).toBe(false);
   });
 });
 

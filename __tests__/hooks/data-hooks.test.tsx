@@ -10,11 +10,13 @@ import { useCreatePeriod, useDeletePeriod, usePeriods, useUpdatePeriod } from '@
 import {
   useCreateTransaction,
   useDeleteTransaction,
+  useInfiniteTransactions,
   useTransaction,
   useTransactions,
   useUpdateTransaction,
 } from '@/hooks/use-transactions';
 import { ApiError } from '@/lib/errors';
+import { queryKeys } from '@/lib/query-keys';
 import { categoriesService } from '@/services/categories.service';
 import { periodsService } from '@/services/periods.service';
 import { transactionsService } from '@/services/transactions.service';
@@ -47,6 +49,7 @@ jest.mock('@/services/periods.service', () => ({
 }));
 
 jest.mock('@/services/transactions.service', () => ({
+  TRANSACTIONS_PAGE_SIZE: 10,
   transactionsService: {
     list: jest.fn(),
     getById: jest.fn(),
@@ -66,6 +69,12 @@ const toast = showToast as unknown as jest.Mock<(...args: any[]) => any>;
 const category = makeCategory();
 const period = makePeriod();
 const transaction = makeTransaction();
+const txPage = (items = [transaction], extra: Record<string, unknown> = {}) => ({
+  items,
+  nextOffset: null,
+  hasMore: false,
+  ...extra,
+});
 
 describe('hook kategori', () => {
   beforeEach(() => {
@@ -78,7 +87,7 @@ describe('hook kategori', () => {
     const { Wrapper } = createQueryWrapper();
     const { result } = await renderHook(() => useCategories(), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.data).toEqual([category]));
-    expect(categories.list).toHaveBeenCalledWith('user-1');
+    expect(categories.list).toHaveBeenCalledWith();
   });
 
   it('useCategories nonaktif tanpa user', async () => {
@@ -97,7 +106,8 @@ describe('hook kategori', () => {
     await act(async () => {
       await result.current.mutateAsync({ name: 'Makanan', type: 'expense', color: '#F97316' });
     });
-    expect(invalidateSpy).toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.categories.list('user-1') });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.summary.all });
     expect(toast).toHaveBeenCalledWith('Kategori "Makanan" ditambahkan.', 'success');
 
     categories.create.mockRejectedValue(new ApiError('Nama sudah ada.', 400));
@@ -159,7 +169,7 @@ describe('hook periode', () => {
     const { Wrapper } = createQueryWrapper();
     const { result } = await renderHook(() => usePeriods(), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.data).toEqual([period]));
-    expect(periods.list).toHaveBeenCalledWith('user-1');
+    expect(periods.list).toHaveBeenCalledWith();
 
     useAuthStore.setState({ user: null });
     const other = await renderHook(() => usePeriods(), { wrapper: Wrapper });
@@ -167,7 +177,8 @@ describe('hook periode', () => {
   });
 
   it('mutasi periode sukses dan error', async () => {
-    const { Wrapper } = createQueryWrapper();
+    const { client, Wrapper } = createQueryWrapper();
+    const invalidateSpy = jest.spyOn(client, 'invalidateQueries');
     periods.create.mockResolvedValue(period);
     periods.update.mockResolvedValue(period);
     periods.remove.mockResolvedValue(undefined);
@@ -177,6 +188,7 @@ describe('hook periode', () => {
       await create.result.current.mutateAsync({ name: 'Periode 1', sortOrder: 1 });
     });
     expect(toast).toHaveBeenCalledWith('Periode "Periode 1" ditambahkan.', 'success');
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.summary.all });
 
     periods.create.mockRejectedValue(new ApiError('duplikat', 400));
     await act(async () => {
@@ -225,13 +237,13 @@ describe('hook transaksi', () => {
   });
 
   it('useTransactions, useTransaction', async () => {
-    transactions.list.mockResolvedValue([transaction]);
+    transactions.list.mockResolvedValue(txPage());
     transactions.getById.mockResolvedValue(transaction);
     const { Wrapper } = createQueryWrapper();
 
     const list = await renderHook(() => useTransactions({ periodId: 'period-1' }), { wrapper: Wrapper });
     await waitFor(() => expect(list.result.current.data).toEqual([transaction]));
-    expect(transactions.list).toHaveBeenCalledWith({ periodId: 'period-1' });
+    expect(transactions.list).toHaveBeenCalledWith({ periodId: 'period-1' }, { limit: 10, offset: 0 });
 
     const disabled = await renderHook(() => useTransaction(null), { wrapper: Wrapper });
     expect(disabled.result.current.fetchStatus).toBe('idle');
@@ -242,7 +254,8 @@ describe('hook transaksi', () => {
   });
 
   it('mutasi transaksi sukses dan error', async () => {
-    const { Wrapper } = createQueryWrapper();
+    const { client, Wrapper } = createQueryWrapper();
+    const invalidateSpy = jest.spyOn(client, 'invalidateQueries');
     transactions.create.mockResolvedValue(transaction);
     transactions.update.mockResolvedValue(transaction);
     transactions.remove.mockResolvedValue(undefined);
@@ -259,7 +272,9 @@ describe('hook transaksi', () => {
     await act(async () => {
       await create.result.current.mutateAsync(input);
     });
-    expect(transactions.create).toHaveBeenCalledWith('user-1', input);
+    expect(transactions.create).toHaveBeenCalledWith(input);
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.transactions.all });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: queryKeys.summary.all });
     expect(toast).toHaveBeenCalledWith('Transaksi tersimpan.', 'success');
 
     transactions.create.mockRejectedValue(new ApiError('gagal simpan', 400));
@@ -373,14 +388,54 @@ describe('hook dengan userId null dan argumen default', () => {
   });
 
   it('useTransactions tanpa argumen memakai default', async () => {
-    transactions.list.mockResolvedValue([transaction]);
+    transactions.list.mockResolvedValue(txPage());
     const { Wrapper } = createQueryWrapper();
     const { result } = await renderHook(() => useTransactions(), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.data).toEqual([transaction]));
-    expect(transactions.list).toHaveBeenCalledWith({});
+    expect(transactions.list).toHaveBeenCalledWith({}, { limit: 10, offset: 0 });
 
     const second = await renderHook(() => useTransactions({}, {}), { wrapper: Wrapper });
     await waitFor(() => expect(second.result.current.data).toEqual([transaction]));
+  });
+
+  it('useInfiniteTransactions memuat halaman berikutnya dengan offset', async () => {
+    const secondTx = makeTransaction({ id: 'tx-2', description: 'Kopi' });
+    transactions.list
+      .mockResolvedValueOnce(txPage([transaction], { hasMore: true, nextOffset: 10 }))
+      .mockResolvedValueOnce(txPage([secondTx], { hasMore: false, nextOffset: null }));
+    const { Wrapper } = createQueryWrapper();
+    const { result } = await renderHook(() => useInfiniteTransactions({ periodId: 'period-1' }), {
+      wrapper: Wrapper,
+    });
+    await waitFor(() => expect(result.current.data?.pages[0].items).toEqual([transaction]));
+    expect(result.current.hasNextPage).toBe(true);
+    expect(transactions.list).toHaveBeenCalledWith({ periodId: 'period-1' }, { limit: 10, offset: 0 });
+
+    await act(async () => {
+      await result.current.fetchNextPage();
+    });
+    await waitFor(() => expect(result.current.data?.pages).toHaveLength(2));
+    expect(transactions.list).toHaveBeenLastCalledWith(
+      { periodId: 'period-1' },
+      { limit: 10, offset: 10 },
+    );
+    expect(result.current.hasNextPage).toBe(false);
+
+    const disabled = await renderHook(
+      () => useInfiniteTransactions({}, { enabled: false }),
+      { wrapper: Wrapper },
+    );
+    expect(disabled.result.current.fetchStatus).toBe('idle');
+  });
+
+  it('useInfiniteTransactions tanpa argumen memakai default', async () => {
+    transactions.list.mockReset();
+    transactions.list.mockResolvedValue(txPage([], { hasMore: true, nextOffset: null }));
+    const { Wrapper } = createQueryWrapper();
+    const { result } = await renderHook(() => useInfiniteTransactions(), { wrapper: Wrapper });
+    await waitFor(() => expect(result.current.data?.pages[0].items).toEqual([]));
+    expect(transactions.list).toHaveBeenCalledWith({}, { limit: 10, offset: 0 });
+    expect(result.current.hasNextPage).toBe(false);
   });
 });
 });

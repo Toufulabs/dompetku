@@ -1,5 +1,7 @@
 export type {
+  ApiErrorBody,
   ApiErrorPayload,
+  ApiErrorResponse,
   ApiRequestOptions,
   HttpMethod,
   QueryParams,
@@ -18,6 +20,7 @@ export type {
   Transaction,
   TransactionFilter,
   TransactionInput,
+  TransactionPage,
   TransactionRow,
   TransactionType,
 } from './models';

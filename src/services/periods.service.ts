@@ -1,67 +1,47 @@
-import { toApiError } from '@/lib/errors';
-import { supabase } from '@/lib/supabase';
-import type { Period, PeriodInput, PeriodRow } from '@/types';
+import { apiClient } from '@/lib/api/client';
+import type { Period, PeriodInput } from '@/types';
 
-const TABLE = 'periods';
-const DEFAULT_PERIOD_NAME = 'Periode 1';
+interface PeriodResponse {
+  id: string;
+  userId: string;
+  name: string;
+  sortOrder: number;
+}
 
-const PERIOD_DELETE_MESSAGES = {
-  '23503': 'Periode masih dipakai transaksi sehingga tidak bisa dihapus.',
-};
+interface PeriodListResponse {
+  items: PeriodResponse[];
+}
 
-const toPeriod = (row: PeriodRow): Period => ({
+const toPeriod = (row: PeriodResponse): Period => ({
   id: row.id,
-  userId: row.user_id,
+  userId: row.userId,
   name: row.name,
-  sortOrder: row.sort_order,
+  sortOrder: row.sortOrder,
 });
 
-const fetchPeriods = async (userId: string): Promise<Period[]> => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .select('*')
-    .eq('user_id', userId)
-    .order('sort_order', { ascending: true })
-    .order('created_at', { ascending: true });
-
-  if (error) throw toApiError(error);
-  return ((data ?? []) as PeriodRow[]).map(toPeriod);
+const list = async (): Promise<Period[]> => {
+  const data = await apiClient.get<PeriodListResponse>('/api/v1/periods');
+  return (data.items ?? []).map(toPeriod);
 };
 
-const list = async (userId: string): Promise<Period[]> => {
-  const periods = await fetchPeriods(userId);
-  if (periods.length > 0) return periods;
-
-  await create(userId, { name: DEFAULT_PERIOD_NAME, sortOrder: 1 });
-  return fetchPeriods(userId);
-};
-
-const create = async (userId: string, input: PeriodInput): Promise<Period> => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .insert({ user_id: userId, name: input.name, sort_order: input.sortOrder })
-    .select()
-    .single();
-
-  if (error) throw toApiError(error, { '23505': 'Nama periode itu sudah dipakai.' });
-  return toPeriod(data as PeriodRow);
+const create = async (input: PeriodInput): Promise<Period> => {
+  const data = await apiClient.post<PeriodResponse>('/api/v1/periods', {
+    name: input.name,
+    sortOrder: input.sortOrder,
+  });
+  return toPeriod(data);
 };
 
 const update = async (id: string, input: PeriodInput): Promise<Period> => {
-  const { data, error } = await supabase
-    .from(TABLE)
-    .update({ name: input.name, sort_order: input.sortOrder })
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) throw toApiError(error, { '23505': 'Nama periode itu sudah dipakai.' });
-  return toPeriod(data as PeriodRow);
+  const data = await apiClient.patch<PeriodResponse>(`/api/v1/periods/${id}`, {
+    name: input.name,
+    sortOrder: input.sortOrder,
+  });
+  return toPeriod(data);
 };
 
 const remove = async (id: string): Promise<void> => {
-  const { error } = await supabase.from(TABLE).delete().eq('id', id);
-  if (error) throw toApiError(error, PERIOD_DELETE_MESSAGES);
+  await apiClient.delete<void>(`/api/v1/periods/${id}`);
 };
 
 export const periodsService = {

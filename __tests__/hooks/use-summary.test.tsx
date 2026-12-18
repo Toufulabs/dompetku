@@ -1,28 +1,29 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, renderHook } from '@testing-library/react-native';
-import { useCategories } from '@/hooks/use-categories';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { usePeriods } from '@/hooks/use-periods';
 import { useActivePeriod, useMonthlySummary, useTotalSummary } from '@/hooks/use-summary';
-import { useTransactions } from '@/hooks/use-transactions';
+import { summaryService } from '@/services/summary.service';
 import { useSelectedPeriodStore } from '@/stores/selected-period-store';
-import { makeCategory, makePeriod, makeTransaction } from '../test-utils/fixtures';
+import { makePeriod } from '../test-utils/fixtures';
+import { createQueryWrapper } from '../test-utils/query-wrapper';
 
-jest.mock('@/hooks/use-categories', () => ({ useCategories: jest.fn() }));
 jest.mock('@/hooks/use-periods', () => ({ usePeriods: jest.fn() }));
-jest.mock('@/hooks/use-transactions', () => ({ useTransactions: jest.fn() }));
+jest.mock('@/services/summary.service', () => ({ summaryService: { get: jest.fn() } }));
 
-const mockCategories = useCategories as unknown as jest.Mock<(...args: any[]) => any>;
 const mockPeriods = usePeriods as unknown as jest.Mock<(...args: any[]) => any>;
-const mockTransactions = useTransactions as unknown as jest.Mock<(...args: any[]) => any>;
+const getSummary = jest.mocked(summaryService.get);
 
 const period1 = makePeriod();
 const period2 = makePeriod({ id: 'period-2', name: 'Periode 2', sortOrder: 2 });
-const category = makeCategory();
-const transactions = [
-  makeTransaction({ id: 't1', type: 'income', amount: 100000, categoryId: null }),
-  makeTransaction({ id: 't2', type: 'expense', amount: 40000, categoryId: 'cat-1' }),
-  makeTransaction({ id: 't3', type: 'expense', amount: 10000, categoryId: null }),
-];
+const summary = {
+  periodId: 'period-1',
+  periodName: 'Periode 1',
+  totalIncome: 100000,
+  totalExpenses: 50000,
+  remainingBalance: 50000,
+  expensesByCategory: [],
+  transactionCount: 3,
+};
 
 describe('useActivePeriod', () => {
   beforeEach(() => {
@@ -67,39 +68,41 @@ describe('useMonthlySummary', () => {
     jest.clearAllMocks();
   });
 
-  it('menghitung ringkasan dari transaksi periode', async () => {
-    const refetch = jest.fn();
-    mockTransactions.mockReturnValue({ data: transactions, isLoading: false, isError: false, refetch });
-    mockCategories.mockReturnValue({ data: [category], isLoading: false });
-    mockPeriods.mockReturnValue({ data: [period1, period2], isLoading: false });
+  it('mengambil ringkasan periode dari backend', async () => {
+    getSummary.mockResolvedValue(summary as never);
+    const { Wrapper: wrapper } = createQueryWrapper();
+    const { result } = await renderHook(() => useMonthlySummary('period-1'), { wrapper });
 
-    const { result } = await renderHook(() => useMonthlySummary('period-1'));
-    expect(mockTransactions).toHaveBeenCalledWith({ periodId: 'period-1' }, { enabled: true });
-    expect(result.current.summary).toMatchObject({
-      periodId: 'period-1',
-      periodName: 'Periode 1',
-      totalIncome: 100000,
-      totalExpenses: 50000,
-      remainingBalance: 50000,
-      transactionCount: 3,
-    });
+    await waitFor(() => expect(result.current.summary).toEqual(summary));
     expect(result.current.isLoading).toBe(false);
     expect(result.current.isError).toBe(false);
+    expect(getSummary).toHaveBeenCalledWith('period-1');
 
     result.current.refetch();
-    expect(refetch).toHaveBeenCalled();
+    expect(getSummary).toHaveBeenCalledTimes(2);
   });
 
-  it('menangani data kosong dan loading', async () => {
-    mockTransactions.mockReturnValue({ data: undefined, isLoading: true, isError: true, refetch: jest.fn() });
-    mockCategories.mockReturnValue({ data: undefined, isLoading: true });
-    mockPeriods.mockReturnValue({ data: undefined, isLoading: true });
-    const { result } = await renderHook(() => useMonthlySummary(null));
-    expect(mockTransactions).toHaveBeenCalledWith({ periodId: null }, { enabled: false });
-    expect(result.current.summary.totalIncome).toBe(0);
-    expect(result.current.summary.periodName).toBeNull();
+  it('memakai summary kosong saat data belum ada', async () => {
+    getSummary.mockReturnValue(new Promise(() => undefined) as never);
+    const { Wrapper: wrapper } = createQueryWrapper();
+    const { result } = await renderHook(() => useMonthlySummary('period-1'), { wrapper });
     expect(result.current.isLoading).toBe(true);
-    expect(result.current.isError).toBe(true);
+    expect(result.current.summary).toMatchObject({
+      periodId: 'period-1',
+      totalIncome: 0,
+      totalExpenses: 0,
+      remainingBalance: 0,
+      expensesByCategory: [],
+      transactionCount: 0,
+    });
+  });
+
+  it('meneruskan status error', async () => {
+    getSummary.mockRejectedValue(new Error('gagal'));
+    const { Wrapper: wrapper } = createQueryWrapper();
+    const { result } = await renderHook(() => useMonthlySummary(null), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(getSummary).toHaveBeenCalledWith(null);
   });
 });
 
@@ -108,43 +111,16 @@ describe('useTotalSummary', () => {
     jest.clearAllMocks();
   });
 
-  it('menghitung total semua periode', async () => {
-    const refetch = jest.fn();
-    mockTransactions.mockReturnValue({ data: transactions, isLoading: false, isError: false, refetch });
-    mockCategories.mockReturnValue({ data: [category], isLoading: false });
-
-    const { result } = await renderHook(() => useTotalSummary());
-    expect(mockTransactions).toHaveBeenCalledWith({});
-    expect(result.current.summary).toMatchObject({
+  it('mengambil total semua periode dari backend', async () => {
+    getSummary.mockResolvedValue({ ...summary, periodId: null, periodName: 'Semua Periode' } as never);
+    const { Wrapper: wrapper } = createQueryWrapper();
+    const { result } = await renderHook(() => useTotalSummary(), { wrapper });
+    await waitFor(() => expect(result.current.summary).toMatchObject({
       periodId: null,
       periodName: 'Semua Periode',
       totalIncome: 100000,
-      totalExpenses: 50000,
-      remainingBalance: 50000,
-    });
-    expect(result.current.isLoading).toBe(false);
+    }));
+    expect(getSummary).toHaveBeenCalledWith(null);
     result.current.refetch();
-    expect(refetch).toHaveBeenCalled();
   });
-
-  it('meneruskan status error', async () => {
-    mockTransactions.mockReturnValue({ data: [], isLoading: false, isError: true, refetch: jest.fn() });
-    mockCategories.mockReturnValue({ data: [], isLoading: false });
-    const { result } = await renderHook(() => useTotalSummary());
-    expect(result.current.isError).toBe(true);
-    expect(result.current.summary.remainingBalance).toBe(0);
-  });
-
-describe('useTotalSummary data undefined', () => {
-  it('memakai array kosong dan refetch berjalan', async () => {
-    const refetch = jest.fn();
-    mockTransactions.mockReturnValue({ data: undefined, isLoading: true, isError: false, refetch });
-    mockCategories.mockReturnValue({ data: undefined, isLoading: true });
-    const { result } = await renderHook(() => useTotalSummary());
-    expect(result.current.summary.totalIncome).toBe(0);
-    expect(result.current.isLoading).toBe(true);
-    result.current.refetch();
-    expect(refetch).toHaveBeenCalled();
-  });
-});
 });
