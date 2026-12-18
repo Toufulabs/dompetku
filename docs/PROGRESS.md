@@ -6,12 +6,13 @@ yang melanjutkan pengembangan repo ini. **Perbarui setiap selesai satu pekerjaan
 ## Ringkasan
 
 Dompetku adalah aplikasi mobile pencatat pemasukan/pengeluaran bulanan (multi-periode)
-yang dibangun dengan Expo SDK 58 (React Native) + TypeScript, styling NativeWind v4,
-data di Supabase (Auth Google OAuth + Postgres dengan RLS).
+yang dibangun dengan Expo SDK 58 (React Native) + TypeScript, styling NativeWind v4.
+Data diambil dari backend REST Go + PostgreSQL (project terpisah di `~/Code/Go/dompetku-be`;
+Google OAuth, JWT access token, refresh token rotasi, dan ringkasan dihitung backend).
 
 - Versi aplikasi: lihat `package.json` (`APP_VERSION` di `src/lib/app-info.ts` membaca dari situ).
 - Pasangan native: `android.package` = `ios.bundleIdentifier` = `com.dompetku.app`, scheme `dompetkurn`.
-- Nama Supabase project `dompetku` (ref di `.env` lokal, jangan ditulis di repo).
+- Frontend memakai `EXPO_PUBLIC_API_BASE_URL` (isi alamat backend, tanpa `/api/v1`) dan token disimpan di AsyncStorage lewat `src/lib/token-store.ts`.
 
 ## Keterbukaan repo & lisensi
 
@@ -36,16 +37,22 @@ data di Supabase (Auth Google OAuth + Postgres dengan RLS).
 
 ## Yang sudah selesai
 
-- **Auth**: login Google lewat `expo-web-browser` (`openAuthSessionAsync`), deep link
-  `/auth/callback` menukar `code` → sesi. Bootstrap sesi di `useAuthBootstrap`, guard
-  redirect di `index.tsx` (ke `/dashboard` atau `/login`) dan `(tabs)/_layout.tsx`.
+- **Auth**: login Google lewat `expo-web-browser` (`openAuthSessionAsync`) ke
+  `GET /api/v1/auth/google/start?redirect_uri=...`; backend redirect balik ke app dengan
+  `code` sekali pakai, lalu `authService.exchangeLoginCode` memanggil `POST /api/v1/auth/exchange`
+  dan menyimpan access/refresh token. `apiClient` otomatis mencoba refresh saat 401.
+  Bootstrap sesi di `useAuthBootstrap`, guard redirect di `index.tsx` (ke `/dashboard` atau
+  `/login`) dan `(tabs)/_layout.tsx`. Logout memanggil `POST /api/v1/auth/logout` lalu
+  membersihkan token lokal.
 - **Beranda**: sapaan + logo di header, `PeriodPicker` horizontal (auto-scroll ke periode
   aktif), `BalanceCard` per periode + baris footer **"Total semua periode"** di kartu yang
-  sama (selalu tampil, tidak terikat pilihan periode; dihitung di client lewat
-  `useTotalSummary` → `useTransactions({})` + `calculateMonthlySummary`, tidak disimpan di DB),
+  sama (selalu tampil, tidak terikat pilihan periode; diambil dari `GET /api/v1/summary`
+  lewat `summaryService`, ringkasan dihitung backend),
   `StatCards`, donut `CategoryBreakdown`, `RecentTransactions`, pull-to-refresh.
 - **Transaksi**: daftar + search, filter chip Periode/Kategori/Tipe (bottom sheet + option sheet),
-  form tambah/edit transaksi (modal route), skeleton loading.
+  infinite scroll 10 data per halaman (`useInfiniteTransactions`, `onEndReached` → `fetchNextPage`,
+  halaman digabung via `pages.flatMap`), form tambah/edit transaksi (modal route), skeleton loading.
+  Mutasi transaksi/kategori/periode meng-invalidate cache `transactions` dan `summary`.
 - **Kategori & Periode**: kelola (tambah/edit/hapus) lewat layar penuh (`category/new`,
   `category/[id]`, `period/new`, `period/[id]`) seperti form transaksi — bukan bottom sheet
   lagi supaya tidak tertutup keyboard; daftar dipisah per tab.
@@ -64,20 +71,23 @@ data di Supabase (Auth Google OAuth + Postgres dengan RLS).
 
 ## Keputusan teknis penting (jangan diubah tanpa alasan)
 
-1. **Redirect URL OAuth** (`src/lib/auth-redirect.ts`, jangan pakai `Linking.createURL()` langsung):
-   - Expo Go: `exp://<hostUri>/--/auth/callback` (deteksi via `Constants.expoGoConfig`,
-     karena `executionEnvironment` bernilai `"bare"` di Expo Go SDK 58).
-   - Production: `dompetkurn://auth/callback` hasil `Linking.createURL('auth/callback')`.
-   - Supabase → Authentication → URL Configuration: Redirect URLs wajib memuat
-     `dompetkurn://auth/callback` dan `exp://<ip>:8081/--/auth/callback` (atau `exp://**`);
-     Site URL = URL https netral yang hidup (bukan `exp://`, bukan domain placeholder).
-     Kalau allowlist miss, Supabase fallback ke Site URL.
-   - Tukar `code` OAuth hanya lewat `authService.exchangeCodeForSession` (di-dedupe dengan
-     shared promise per code): deep link route `/auth/callback` dan promise
-     `openAuthSessionAsync` di `signInWithGoogle` sama-sama memanggilnya — kalau dua kali
-     exchange, Supabase membalas "invalid flow state, no valid flow state found" karena
-     code verifier PKCE sekali pakai. Fungsi ini juga menganggap sukses bila sesi sudah
-     terbentuk meski error flow state muncul.
+1. **Auth & redirect URL OAuth** (`src/lib/auth-redirect.ts`, `src/services/auth.service.ts`):
+   - Redirect URI aplikasi: Expo Go `exp://<hostUri>/--/auth/callback` (deteksi via
+     `Constants.expoGoConfig`, karena `executionEnvironment` bernilai `"bare"` di Expo Go SDK 58);
+     production `dompetkurn://auth/callback` hasil `Linking.createURL('auth/callback')`.
+   - Backend harus punya allowlist redirect tersebut di `OAUTH_ALLOWED_REDIRECTS`
+     (`dompetkurn://auth/callback,exp://*/--/auth/callback`), dan Google Cloud Console
+     OAuth client (tipe **Web application**) harus mendaftarkan `GOOGLE_REDIRECT_URL`
+     backend secara persis.
+   - `signInWithGoogle` membuka URL `GET /api/v1/auth/google/start?redirect_uri=<callback app>`
+     di browser; backend redirect balik ke app dengan `?code=<login_code>` (sekali pakai).
+     `exchangeLoginCode` menukar code ke `POST /api/v1/auth/exchange` (di-dedupe shared promise
+     per code) dan menyimpan token; layar `/auth/callback` memakai fungsi yang sama untuk deep link.
+   - `apiClient` mengirim `Authorization: Bearer <accessToken>`; bila 401, otomatis memanggil
+     `POST /api/v1/auth/refresh`, menyimpan token hasil rotasi, lalu mengulang request sekali.
+   - Jika testing di HP fisik lewat Expo Go, alamat backend harus bisa diakses dari HP:
+     set `EXPO_PUBLIC_API_BASE_URL=http://<IP-laptop>:<port>` dan samakan `BASE_URL` /
+     `GOOGLE_REDIRECT_URL` di backend (atau pakai tunnel HTTPS); `localhost` hanya untuk web.
 2. **Splash** (`src/app/_layout.tsx` + `src/app/index.tsx`):
    - `SplashScreen.preventAutoHideAsync()` di scope modul `_layout.tsx`.
    - `SplashScreen.hideAsync()` dipanggil di `AppShell` (root, tidak pernah unmount) saat
@@ -186,12 +196,13 @@ notifikasi Discord.
   root `__tests__/` dengan struktur mirror `src/` (mis. `src/lib/api/client.ts` → `__tests__/lib/api/client.test.ts`,
   `src/app/(tabs)/dashboard.tsx` → `__tests__/app/screens-tabs.test.tsx`); jangan
   menaruh test berdampingan di dalam `src/`.
+- Sonar lokal: `npm run sonar` (memakai `sonar-project.local.properties` + `SONAR_HOST_URL`/`SONAR_TOKEN` di `.env`; file itu di-ignore). Production/CI tetap memakai `sonar-project.properties` + SonarCloud.
 - Perintah: `npm test`, `npm run test:watch`, `npm run test:coverage` (Jest jalan langsung
   di host lewat `node_modules/.bin/jest`; tidak memakai container/EAS).
 - Coverage dikirim ke Sonar lewat `sonar.javascript.lcov.reportPaths=coverage/lcov.info`.
-- Status: **257 test / 25 suite lulus**, coverage global **100% statement, branch, function,
+- Status: **260 test / 27 suite lulus**, coverage global **100% statement, branch, function,
   dan line** (ditegakkan lewat `coverageThreshold` 100% di `jest.config.js`).
-  Semua modul `src/` tercakup: `lib` (termasuk `supabase.ts` dan helper `env.ts`), `services`,
+  Semua modul `src/` tercakup: `lib` (termasuk `api/client.ts`, `token-store.ts`, `config.ts`), `services`,
   `stores`, `hooks`, `components`, `app` (semua screen & layout), dan `providers`.
 - Helper test ada di `__tests__/test-utils/`: `fixtures.ts` (data dummy domain),
   `query-wrapper.tsx` (QueryClientProvider untuk `renderHook`), `style-mock.js` (stub CSS).

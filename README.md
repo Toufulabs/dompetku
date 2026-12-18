@@ -10,7 +10,7 @@
 [![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react&logoColor=black)](https://reactnative.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![NativeWind](https://img.shields.io/badge/NativeWind-v4-38BDF8?logo=tailwindcss&logoColor=white)](https://www.nativewind.dev)
-[![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20Database-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
+![Backend](https://img.shields.io/badge/Backend-Go%20%2B%20PostgreSQL-00ADD8?logo=go&logoColor=white)
 
 [![CI](https://github.com/Toufulabs/dompetku/actions/workflows/ci-analysis.yml/badge.svg?branch=development)](https://github.com/Toufulabs/dompetku/actions/workflows/ci-analysis.yml)
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=Toufulabs_dompetku&metric=alert_status&branch=development)](https://sonarcloud.io/summary/new_code?id=Toufulabs_dompetku&branch=development)
@@ -43,7 +43,7 @@ Yang dibagikan secara publik dari repositori ini adalah **aplikasi hasil build**
 
 |                       |                                                                 |
 | :-------------------- | :-------------------------------------------------------------- |
-| Login dengan Google   | Supabase Auth (OAuth via browser, PKCE)                         |
+| Login dengan Google   | OAuth via browser, token dikelola backend sendiri                |
 | Ringkasan per periode | Saldo, pemasukan, pengeluaran, rincian per kategori             |
 | Kelola transaksi      | Tambah, ubah, hapus, filter periode/kategori/tipe, pencarian    |
 | Kategori & periode    | Kategori bawaan sistem + milik pengguna, urutan periode sendiri |
@@ -58,5 +58,5 @@ Yang dibagikan secara publik dari repositori ini adalah **aplikasi hasil build**
 | Styling      | NativeWind v4 (Tailwind CSS) + dark mode berbasis `class`        |
 | Server state | TanStack Query                                                   |
 | Client state | zustand                                                          |
-| Backend      | Supabase (`@supabase/supabase-js` + AsyncStorage)                |
+| Backend      | REST API Go + PostgreSQL (Google OAuth, JWT + refresh token)     |
 | Grafik & UI  | `react-native-svg`, `expo-linear-gradient`, `@expo/vector-icons` |

@@ -42,12 +42,22 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
-## Auth (Supabase + Google)
+## Auth (backend Go + Google)
 
-- Login memakai OAuth via `expo-web-browser` (`signInWithOAuth` → `openAuthSessionAsync`), bukan Google Sign-In native, jadi tidak butuh `GOOGLE_WEB_CLIENT_ID` di aplikasi. Client ID/Secret hanya ada di Supabase → Providers → Google.
-- Redirect URL disusun `src/lib/auth-redirect.ts`, **jangan** pakai `Linking.createURL()` langsung: di Expo Go SDK 58 fungsi itu mengembalikan skema custom (`expo.scheme`) sehingga browser tidak bisa kembali ke aplikasi. Di Expo Go URL harus `exp://<host>/--/auth/callback`.
-- URL tersebut wajib terdaftar di Supabase → Authentication → URL Configuration → Redirect URLs; kalau tidak, Supabase membuang sesi dan pengguna kembali ke layar login.
-- `Constants.executionEnvironment` bernilai `"bare"` di Expo Go SDK 58 — gunakan `Constants.expoGoConfig` sebagai penanda berjalan di Expo Go.
+- Login memakai Google OAuth lewat backend Go: aplikasi membuka
+  `GET /api/v1/auth/google/start?redirect_uri=<callback app>` dengan `expo-web-browser`
+  (`openAuthSessionAsync`), lalu backend redirect balik ke aplikasi dengan `code` sekali pakai.
+- `authService.exchangeLoginCode` menukar code ke `POST /api/v1/auth/exchange` dan menyimpan
+  access/refresh token; `apiClient` otomatis refresh saat 401. Backend berada di project
+  terpisah `~/Code/Go/dompetku-be` (jangan ditaruh di repo ini).
+- Redirect URL disusun `src/lib/auth-redirect.ts`, **jangan** pakai `Linking.createURL()` langsung:
+  di Expo Go SDK 58 fungsi itu mengembalikan skema custom (`expo.scheme`) sehingga browser tidak
+  bisa kembali ke aplikasi. Di Expo Go URL harus `exp://<host>/--/auth/callback`.
+- URL tersebut wajib masuk `OAUTH_ALLOWED_REDIRECTS` di backend dan `GOOGLE_REDIRECT_URL`
+  (OAuth client **Web application**) harus didaftarkan persis di Google Cloud Console.
+- `Constants.executionEnvironment` bernilai `"bare"` di Expo Go SDK 58 — gunakan
+  `Constants.expoGoConfig` sebagai penanda berjalan di Expo Go.
+- Ringkasan dashboard diambil dari `GET /api/v1/summary` (backend), bukan dihitung di client.
 
 ## Build & rilis (tanpa EAS)
 
