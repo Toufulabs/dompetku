@@ -135,12 +135,12 @@ Google OAuth, JWT access token, refresh token rotasi, dan ringkasan dihitung bac
      Markdown `**` untuk bold harus berpasangan — pernah bug pembuka `**` tanpa penutup
      sehingga Discord menampilkan `**` mentah (sudah diperbaiki untuk link APK).
 9. **Coding conventions**: lihat `AGENTS.md` (urutan import, arrow function, variabel dulu
-   baru function, NativeWind, TanStack Query + zustand, Supabase hanya lewat services).
+   baru function, NativeWind, TanStack Query + zustand, akses backend hanya lewat services).
    Kode sengaja **tanpa komentar** (diminta pemilik repo).
 
 ## Secrets & konfigurasi GitHub (nama saja)
 
-- Wajib: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+- Wajib: `EXPO_PUBLIC_API_BASE_URL` (isi `https://api.dompet-ku.web.id` tanpa `/api/v1`),
   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
   `ANDROID_KEY_PASSWORD`, `DISCORD_WEBHOOK_URL`.
 - Opsional: variable `DISCORD_ATTACH_LIMIT_MB`; secret iOS (`IOS_CERTIFICATE_BASE64`,
