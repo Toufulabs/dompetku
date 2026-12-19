@@ -1,6 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Image, View } from 'react-native';
-import logo from '@/assets/images/logo.png';
+import { Image, Text, View } from 'react-native';
 import { BalanceCard, BalanceCardSkeleton } from '@/components/dashboard/balance-card';
 import {
   CategoryBreakdown,
@@ -23,10 +22,34 @@ import { useCategories } from '@/hooks/use-categories';
 import { useActivePeriod, useMonthlySummary, useTotalSummary } from '@/hooks/use-summary';
 import { useTransactions } from '@/hooks/use-transactions';
 import { formatMonthYear } from '@/lib/utils/format';
+import type { AuthUser } from '@/types';
 
-const HeaderLogo = () => (
-  <Image source={logo} style={{ width: 42, height: 42 }} resizeMode="contain" />
-);
+interface HeaderAvatarProps {
+  user: AuthUser | null;
+}
+
+const HeaderAvatar = ({ user }: HeaderAvatarProps) => {
+  const initial = user?.displayName?.charAt(0)?.toUpperCase() ?? 'D';
+
+  if (user?.avatarUrl) {
+    return (
+      <Image
+        testID="dashboard-avatar"
+        source={{ uri: user.avatarUrl }}
+        className="h-10 w-10 rounded-full border border-brand-200 dark:border-slate-700"
+      />
+    );
+  }
+
+  return (
+    <View
+      testID="dashboard-avatar-fallback"
+      className="h-10 w-10 items-center justify-center rounded-full border border-brand-200 bg-brand-100 dark:border-brand-800 dark:bg-brand-900/40"
+    >
+      <Text className="text-sm font-bold text-brand-700 dark:text-brand-300">{initial}</Text>
+    </View>
+  );
+};
 
 const DashboardScreen = () => {
   const router = useRouter();
@@ -60,7 +83,7 @@ const DashboardScreen = () => {
         <AppHeader
           title="Dompetku"
           subtitle="Ringkasan keuangan bulanan"
-          right={<HeaderLogo />}
+          right={<HeaderAvatar user={user} />}
         />
         <ScreenScroll>
           <View className="mb-5 flex-row gap-2 px-5">
@@ -90,7 +113,7 @@ const DashboardScreen = () => {
         <AppHeader
           title="Dompetku"
           subtitle="Ringkasan keuangan bulanan"
-          right={<HeaderLogo />}
+          right={<HeaderAvatar user={user} />}
         />
         <ErrorState
           message="Gagal memuat ringkasan. Periksa koneksi internet Anda."
@@ -108,7 +131,7 @@ const DashboardScreen = () => {
       <AppHeader
         title={`Halo, ${user?.displayName.split(' ')[0] ?? 'Pengguna'}`}
         subtitle={formatMonthYear(new Date())}
-        right={<HeaderLogo />}
+        right={<HeaderAvatar user={user} />}
       />
 
       <ScreenScroll refreshing={isRefreshing} onRefresh={handleRefresh}>

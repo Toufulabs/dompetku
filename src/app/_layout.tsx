@@ -48,6 +48,7 @@ const AppShell = () => {
         <Stack.Screen name="category/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="period/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="period/[id]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="profile" options={{ presentation: 'modal' }} />
       </Stack>
       <ToastHost />
       <ConfirmDialogHost />

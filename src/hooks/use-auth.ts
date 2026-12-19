@@ -5,7 +5,7 @@ import { authService } from '@/services/auth.service';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSelectedPeriodStore } from '@/stores/selected-period-store';
 import { showToast } from '@/stores/toast-store';
-import type { AuthUser } from '@/types';
+import type { AuthUser, ProfileInput } from '@/types';
 
 export const useCurrentUser = (): AuthUser | null => useAuthStore((state) => state.user);
 
@@ -74,6 +74,19 @@ export const useSignOut = () => {
       setUser(null);
       resetPeriod();
       showToast('Anda telah keluar.', 'info');
+    },
+    onError: (error: unknown) => showToast(errorMessage(error), 'error'),
+  });
+};
+
+export const useUpdateProfile = () => {
+  const setUser = useAuthStore((state) => state.setUser);
+
+  return useMutation({
+    mutationFn: (input: ProfileInput) => authService.updateProfile(input),
+    onSuccess: (user) => {
+      setUser(user);
+      showToast('Profil berhasil diperbarui.', 'success');
     },
     onError: (error: unknown) => showToast(errorMessage(error), 'error'),
   });

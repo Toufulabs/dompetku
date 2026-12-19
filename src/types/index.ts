@@ -17,6 +17,7 @@ export type {
   Period,
   PeriodInput,
   PeriodRow,
+  ProfileInput,
   ThemeMode,
   Transaction,
   TransactionFilter,

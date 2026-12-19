@@ -312,8 +312,16 @@ describe('DashboardScreen', () => {
       isError: false,
       refetch: jest.fn(),
     });
-    const { getByText } = await render(<DashboardScreen />);
+    const { getByText, getByTestId } = await render(<DashboardScreen />);
     expect(getByText('Halo, Pengguna')).toBeTruthy();
+    expect(getByTestId('dashboard-avatar-fallback')).toBeTruthy();
+  });
+
+  it('menampilkan avatar profil bulat pengguna', async () => {
+    currentUserMock.mockReturnValue(makeUser({ avatarUrl: 'https://avatar.test/u.png' }));
+    const { getByTestId, queryByTestId } = await render(<DashboardScreen />);
+    expect(getByTestId('dashboard-avatar')).toBeTruthy();
+    expect(queryByTestId('dashboard-avatar-fallback')).toBeNull();
   });
 });
 
@@ -592,12 +600,15 @@ describe('SettingsScreen', () => {
     themeModeMock.mockReturnValue({ themeMode: 'system', setThemeMode });
     signOutMock.mockReturnValue({ mutate, isPending: false });
     currentUserMock.mockReturnValue(makeUser({ avatarUrl: 'https://avatar.test/a.png' }));
-    const { getByText } = await render(<SettingsScreen />);
+    const { getByText, getByLabelText } = await render(<SettingsScreen />);
 
     expect(getByText('Wildan Fathir')).toBeTruthy();
     expect(getByText('wildan@example.com')).toBeTruthy();
     expect(getByText(APP_VERSION)).toBeTruthy();
     expect(getByText('Login Google')).toBeTruthy();
+
+    await fireEvent.press(getByLabelText('Ubah profil'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/profile');
 
     await fireEvent.press(getByText('Gelap'));
     expect(setThemeMode).toHaveBeenCalledWith('dark');

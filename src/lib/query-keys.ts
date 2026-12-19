@@ -17,6 +17,9 @@ export const queryKeys = {
     all: ['categories'] as const,
     list: (userId: string | null) => ['categories', 'list', userId] as const,
   },
+  currencies: {
+    list: ['currencies', 'list'] as const,
+  },
   periods: {
     all: ['periods'] as const,
     list: (userId: string | null) => ['periods', 'list', userId] as const,

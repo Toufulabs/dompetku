@@ -7,7 +7,7 @@ import { authService } from '@/services/auth.service';
 import { makeUser } from '../test-utils/fixtures';
 
 jest.mock('@/lib/api/client', () => ({
-  apiClient: { get: jest.fn(), post: jest.fn() },
+  apiClient: { get: jest.fn(), post: jest.fn(), patch: jest.fn() },
 }));
 
 jest.mock('@/lib/token-store', () => ({
@@ -35,6 +35,7 @@ jest.mock('@/lib/auth-redirect', () => ({
 
 const getMock = jest.mocked(apiClient.get);
 const postMock = jest.mocked(apiClient.post);
+const patchMock = jest.mocked(apiClient.patch);
 const getAccessToken = jest.mocked(tokenStore.getAccessToken);
 const getRefreshToken = jest.mocked(tokenStore.getRefreshToken);
 const setTokens = jest.mocked(tokenStore.setTokens);
@@ -101,6 +102,27 @@ describe('authService', () => {
       postMock.mockResolvedValueOnce(tokenResponse as never);
       await expect(authService.exchangeLoginCode('code-retry')).resolves.toEqual(user);
       expect(postMock).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('updateProfile', () => {
+    it('mengirim PATCH /me dan memberi tahu listener', async () => {
+      const updated = makeUser({ displayName: 'Nama Baru' });
+      patchMock.mockResolvedValue(updated as never);
+      const listener = jest.fn();
+      const unsubscribe = authService.onAuthStateChange(listener);
+
+      const input = {
+        displayName: 'Nama Baru',
+        phoneNumber: '081234567890',
+        birthDate: '1995-08-17',
+        timezone: 'Asia/Jakarta',
+        currency: 'IDR',
+      };
+      await expect(authService.updateProfile(input)).resolves.toEqual(updated);
+      expect(patchMock).toHaveBeenCalledWith('/api/v1/me', input);
+      expect(listener).toHaveBeenCalledWith(updated);
+      unsubscribe();
     });
   });
 

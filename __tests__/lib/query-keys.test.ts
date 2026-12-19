@@ -2,8 +2,9 @@ import { describe, expect, it } from '@jest/globals';
 import { queryKeys } from '@/lib/query-keys';
 
 describe('queryKeys', () => {
-  it('membuat key rilis aplikasi', () => {
+  it('membuat key rilis aplikasi dan mata uang', () => {
     expect(queryKeys.appRelease.latest).toEqual(['app-release', 'latest']);
+    expect(queryKeys.currencies.list).toEqual(['currencies', 'list']);
   });
 
   it('membuat key kategori & periode', () => {

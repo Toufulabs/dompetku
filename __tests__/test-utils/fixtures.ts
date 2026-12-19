@@ -11,6 +11,10 @@ export const makeUser = (overrides: Partial<AuthUser> = {}): AuthUser => ({
   email: 'wildan@example.com',
   displayName: 'Wildan Fathir',
   avatarUrl: null,
+  phoneNumber: null,
+  birthDate: null,
+  timezone: 'Asia/Jakarta',
+  currency: 'IDR',
   ...overrides,
 });
 

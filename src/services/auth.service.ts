@@ -4,7 +4,7 @@ import { getOAuthCallbackUrl } from '@/lib/auth-redirect';
 import { AppConfig } from '@/lib/config';
 import { ApiError } from '@/lib/errors';
 import { tokenStore } from '@/lib/token-store';
-import type { AuthUser } from '@/types';
+import type { AuthUser, ProfileInput } from '@/types';
 
 interface TokenResponse {
   accessToken: string;
@@ -110,6 +110,12 @@ const signOut = async (): Promise<void> => {
   }
 };
 
+const updateProfile = async (input: ProfileInput): Promise<AuthUser> => {
+  const user = await apiClient.patch<AuthUser>('/api/v1/me', input);
+  emitAuthChange(user);
+  return user;
+};
+
 const getCurrentUser = async (): Promise<AuthUser | null> => {
   const accessToken = await tokenStore.getAccessToken();
   if (!accessToken) return null;
@@ -137,5 +143,6 @@ export const authService = {
   signInWithGoogle,
   signOut,
   getCurrentUser,
+  updateProfile,
   onAuthStateChange,
 };

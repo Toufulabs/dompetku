@@ -7,6 +7,10 @@ export interface AuthUser {
   email: string;
   displayName: string;
   avatarUrl: string | null;
+  phoneNumber: string | null;
+  birthDate: string | null;
+  timezone: string;
+  currency: string;
 }
 
 export interface CategoryRow {
@@ -126,4 +130,12 @@ export interface AppRelease {
   notes: string;
   releaseUrl: string;
   publishedAt: string;
+}
+
+export interface ProfileInput {
+  displayName: string;
+  phoneNumber: string;
+  birthDate: string;
+  timezone: string;
+  currency: string;
 }

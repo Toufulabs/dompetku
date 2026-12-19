@@ -12,7 +12,16 @@ describe('useAuthStore', () => {
   });
 
   it('mengatur user dan status ready', () => {
-    const user = { id: 'u1', email: 'a@b.c', displayName: 'A', avatarUrl: null };
+    const user = {
+      id: 'u1',
+      email: 'a@b.c',
+      displayName: 'A',
+      avatarUrl: null,
+      phoneNumber: null,
+      birthDate: null,
+      timezone: 'Asia/Jakarta',
+      currency: 'IDR',
+    };
     useAuthStore.getState().setUser(user);
     useAuthStore.getState().setReady(true);
     expect(useAuthStore.getState()).toMatchObject({ user, isReady: true });

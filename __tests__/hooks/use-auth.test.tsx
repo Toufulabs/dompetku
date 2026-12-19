@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
-import { useAuthBootstrap, useAuthReady, useCurrentUser, useSignIn, useSignOut } from '@/hooks/use-auth';
+import {
+  useAuthBootstrap,
+  useAuthReady,
+  useCurrentUser,
+  useSignIn,
+  useSignOut,
+  useUpdateProfile,
+} from '@/hooks/use-auth';
 import { ApiError } from '@/lib/errors';
 import { authService } from '@/services/auth.service';
 import { useAuthStore } from '@/stores/auth-store';
@@ -15,6 +22,7 @@ jest.mock('@/services/auth.service', () => ({
     onAuthStateChange: jest.fn(),
     signInWithGoogle: jest.fn(),
     signOut: jest.fn(),
+    updateProfile: jest.fn(),
   },
 }));
 
@@ -25,6 +33,7 @@ const service = authService as unknown as {
   onAuthStateChange: jest.Mock<(...args: any[]) => any>;
   signInWithGoogle: jest.Mock<(...args: any[]) => any>;
   signOut: jest.Mock<(...args: any[]) => any>;
+  updateProfile: jest.Mock<(...args: any[]) => any>;
 };
 const toast = showToast as unknown as jest.Mock<(...args: any[]) => any>;
 const user = makeUser();
@@ -136,6 +145,32 @@ describe('use-auth selectors', () => {
     });
     expect(toast).toHaveBeenCalledWith('gagal keluar', 'error');
   });
+
+it('useUpdateProfile sukses dan gagal', async () => {
+  const { Wrapper } = createQueryWrapper();
+  const updated = makeUser({ displayName: 'Nama Baru' });
+  service.updateProfile.mockResolvedValue(updated);
+  const { result } = await renderHook(() => useUpdateProfile(), { wrapper: Wrapper });
+
+  const input = {
+    displayName: 'Nama Baru',
+    phoneNumber: '',
+    birthDate: '',
+    timezone: 'Asia/Jakarta',
+    currency: 'IDR',
+  };
+  await act(async () => {
+    await result.current.mutateAsync(input);
+  });
+  expect(useAuthStore.getState().user).toEqual(updated);
+  expect(toast).toHaveBeenCalledWith('Profil berhasil diperbarui.', 'success');
+
+  service.updateProfile.mockRejectedValue(new ApiError('Gagal simpan', 422));
+  await act(async () => {
+    await expect(result.current.mutateAsync(input)).rejects.toBeInstanceOf(ApiError);
+  });
+  expect(toast).toHaveBeenCalledWith('Gagal simpan', 'error');
+});
 
 describe('useAuthBootstrap unmount sebelum promise selesai', () => {
   beforeEach(() => {
