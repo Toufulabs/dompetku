@@ -2,16 +2,15 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 ## Status & catatan pengembangan
 
-Baca dan perbarui `docs/PROGRESS.md` sebelum/selesai mengerjakan tugas besar: di situ ada status fitur, keputusan teknis penting (redirect OAuth, splash, ikon, bottom sheet, keyboard, CI, secrets), dan alur rilis. Jangan mengubah keputusan di sana tanpa alasan jelas.
+Baca dan perbarui `docs/PROGRESS.md` sebelum/selesai mengerjakan tugas besar. Jangan mengubah
+keputusan penting di sana tanpa alasan jelas. Jaga dokumentasi publik tetap bersih: jangan
+menulis secret, kredensial, alamat internal, perintah lokal, contoh env, atau detail deployment.
 
-## Lisensi & keterbukaan repo
+## Lisensi
 
-Repo ini **bukan open source kode**. Yang dibagikan secara publik hanya **aplikasi hasil build** (APK di GitHub Releases) dan dokumentasinya; kode sumber bersifat proprietary (`LICENSE`, `package.json → license: UNLICENSED`).
-
-- Jangan mengganti `LICENSE` menjadi lisensi open source (MIT/Apache/GPL) dan jangan menambahkan klaim "open source" di README/dokumen.
-- Jangan menyalin kode dari repo lain tanpa cek lisensinya, dan jangan menambah dependency yang kompatibilitas lisensinya tidak jelas.
-- Jaga dokumentasi publik (README, dokumen di `docs/`): jangan pernah menulis nilai secret, URL internal, email pribadi, atau detail keamanan.
-
+Repo ini publik tetapi kode sumbernya proprietary dan bukan open source. Jangan mengganti
+`LICENSE` menjadi lisensi open source (MIT/Apache/GPL), jangan menambah klaim "open source"
+di README/dokumen, dan jangan menyalin kode dari repo lain tanpa memeriksa lisensinya.
 
 ## Expo has changed — do not trust your training data
 
@@ -21,20 +20,7 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
 3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
 
-## Commands
-
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
-```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
-```
-
-Run lint and typecheck before declaring any task done.
+Sebelum tugas selesai: `npx tsc --noEmit` dan `npx expo lint` harus lulus.
 
 ## Navigation & Routing
 
@@ -42,47 +28,19 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
-## Auth (backend Go + Google)
+## Auth
 
-- Login memakai Google OAuth lewat backend Go: aplikasi membuka
-  `GET /api/v1/auth/google/start?redirect_uri=<callback app>` dengan `expo-web-browser`
-  (`openAuthSessionAsync`), lalu backend redirect balik ke aplikasi dengan `code` sekali pakai.
-- `authService.exchangeLoginCode` menukar code ke `POST /api/v1/auth/exchange` dan menyimpan
-  access/refresh token; `apiClient` otomatis refresh saat 401. Backend berada di project
-  terpisah `~/Code/Go/dompetku-be` (jangan ditaruh di repo ini).
-- Redirect URL disusun `src/lib/auth-redirect.ts`, **jangan** pakai `Linking.createURL()` langsung:
-  di Expo Go SDK 58 fungsi itu mengembalikan skema custom (`expo.scheme`) sehingga browser tidak
-  bisa kembali ke aplikasi. Di Expo Go URL harus `exp://<host>/--/auth/callback`.
-- URL tersebut wajib masuk `OAUTH_ALLOWED_REDIRECTS` di backend dan `GOOGLE_REDIRECT_URL`
-  (OAuth client **Web application**) harus didaftarkan persis di Google Cloud Console.
-- `Constants.executionEnvironment` bernilai `"bare"` di Expo Go SDK 58 — gunakan
-  `Constants.expoGoConfig` sebagai penanda berjalan di Expo Go.
-- Ringkasan dashboard diambil dari `GET /api/v1/summary` (backend), bukan dihitung di client.
+- Login memakai Google OAuth lewat backend; jangan memindahkan client secret ke aplikasi.
+- Redirect callback aplikasi disusun di `src/lib/auth-redirect.ts`; jangan memakai
+  `Linking.createURL()` langsung tanpa alasan kuat.
+- Ringkasan dashboard diambil dari backend, bukan dihitung di client.
 
-## Build & rilis (tanpa EAS)
+## Build & rilis
 
-Proyek ini **tidak memakai EAS** (tidak ada `eas.json`). Build dilakukan sendiri lewat
-GitHub Actions + Gradle/Xcode hasil `expo prebuild` (Continuous Native Generation).
-
-- Workflow: `.github/workflows/main-release.yml`, trigger push tag `v*`
-  (contoh: `git tag v1.1.3 && git push origin v1.1.3`). Tag harus semver `vX.Y.Z`;
-  versionCode Android / buildNumber iOS diturunkan otomatis: `major*10000 + minor*100 + patch`.
-- Job `build-android` (ubuntu): `expo prebuild --platform android` → `./gradlew assembleRelease`
-  (di-retry 3×) → artifact `dompetku-vX.Y.Z.apk` (universal) + `dompetku-vX.Y.Z-<abi>.apk`
-  (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) dari plugin `plugins/with-abi-splits.js`.
-  Signing release diatur plugin `plugins/with-release-signing.js` yang membaca env
-  `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
-  `ANDROID_KEY_PASSWORD`.
-- Job `build-ios` sedang di-comment (hold, belum punya Apple Developer Program).
-- Job `release`: membuat GitHub Release (nama tag + artifact) lalu mengirim notifikasi Discord
-  (`secrets.DISCORD_WEBHOOK_URL`, lampiran hanya jika ukuran ≤ `vars.DISCORD_ATTACH_LIMIT_MB`,
-  default 9 MB).
-- Jangan commit keystore/sertifikat/`.env`. Daftar lengkap secret, keputusan teknis, dan
-  status pengembangan ada di `docs/PROGRESS.md`.
-- Cek lokal sebelum push: `npx tsc --noEmit`, `npx expo lint`, dan bila perlu
-  `npx expo export -p android` atau `npx expo prebuild --platform android --no-install`
-  (hapus folder `android/` lagi setelah cek). Build Gradle lokal butuh JDK 17; JDK 27 di
-  mesin ini tidak kompatibel dengan Gradle 9.x.
+- Proyek tidak memakai EAS. Build APK dan rilis dilakukan lewat GitHub Actions saat tag `v*`
+  di-push. Tag harus semver `vX.Y.Z`; versionCode diturunkan otomatis dari tag.
+- Build iOS masih ditunda.
+- Jangan pernah commit keystore, sertifikat, atau file `.env`.
 
 ## Konvensi kode proyek (wajib diikuti)
 
@@ -102,7 +60,7 @@ Alphabetical di setiap grup. Jalankan `npx expo lint --fix` untuk merapikan.
 
 - Gunakan arrow function (`const Foo = () => {}`), bukan `function`/class, kecuali memang diharuskan (mis. default export route memakai `const Screen = () => …` lalu `export default Screen`).
 - Di dalam komponen: deklarasikan **variabel dulu, baru function**, lalu `return`.
-- Hindari `useEffect` + `setState` untuk sinkronisasi state turunan; cukup nilai turunan langsung atau remount komponen lewat `key` (lihat `CategoryFormSheet`) — aturan React Compiler menandai pola itu sebagai error.
+- Hindari `useEffect` + `setState` untuk sinkronisasi state turunan; cukup nilai turunan langsung atau remount komponen lewat `key` — aturan React Compiler menandai pola itu sebagai error.
 
 ### Type
 
@@ -118,29 +76,48 @@ Alphabetical di setiap grup. Jalankan `npx expo lint --fix` untuk merapikan.
 
 ### Data & state
 
-- Server state: TanStack Query. Hook di `src/hooks/`, query key terpusat di `src/lib/query-keys.ts`, akses Supabase hanya lewat `src/services/*.service.ts`.
-- Client state: zustand di `src/stores/` (`auth`, `preferences`, `selected-period`, `toast`, `confirm`).
+- Server state: TanStack Query. Hook di `src/hooks/`, query key terpusat di `src/lib/query-keys.ts`, akses backend hanya lewat `src/services/*.service.ts`.
+- Client state: zustand di `src/stores/` (`auth`, `preferences`, `selected-period`, `toast`, `confirm`, `update`).
 - Error selalu dilempar sebagai `ApiError` dengan pesan siap tampil (`toApiError` di `src/lib/errors.ts`).
-- REST di luar Supabase memakai `apiClient` (`src/lib/api/client.ts`); jangan panggil `fetch` langsung dari komponen.
+- Jangan memanggil `fetch` langsung dari komponen.
 
 ### Struktur folder
 
 ```
 src/
   app/            # route Expo Router (screen saja)
-  components/     # UI reusable: ui/, dashboard/, transactions/, categories/, periods/, charts/
+  components/     # UI reusable: ui/, dashboard/, transactions/, categories/, periods/, profile/, charts/
   hooks/          # TanStack Query + hook fitur
-  lib/            # config, supabase, theme, format, errors, query client, finance
+  lib/            # config, theme, format, errors, query client, finance, utils
   providers/      # provider global
-  services/       # akses data (Supabase)
+  services/       # akses data backend
   stores/         # zustand
   types/          # type/interface
 __tests__/        # semua unit test (mirror src/) + test-utils/ untuk fixture & helper
 ```
 
+## Catatan rilis (wajib setiap commit FE)
+
+Repo ini publik; jangan pernah menaruh file template/placeholder atau catatan bergaya AI di
+`docs/release-notes/`. Setiap kali membuat commit di repo mobile ini, agent wajib menambah atau
+memperbarui catatan rilis untuk versi rilis berikutnya:
+
+- File: `docs/release-notes/v<versi-rilis-berikutnya>.md`.
+- Versi berikutnya: bila versi `package.json` sudah punya tag rilis, gunakan patch berikutnya;
+  bila user menyebut versi target atau commit mengubah versi `package.json`/`app.json`, pakai
+  versi tersebut. Pastikan nama file sama dengan tag `vX.Y.Z`.
+- Tulis ringkasan yang dibaca end user dalam bahasa Indonesia natural: apa yang berubah dan
+  gunanya buat pengguna.
+- Dilarang: daftar commit, `feat(profile): ...`, hash, nama file/fungsi, istilah teknis internal,
+  atau teks placeholder.
+- Workflow rilis membaca `docs/release-notes/<tag>.md` sebagai body GitHub Release yang juga
+  ditampilkan di dialog pembaruan aplikasi; release gagal jika file untuk tag itu belum ada.
+- Saat commit hanya berisi perubahan internal, tulis catatan seperlunya yang tetap jujur dan
+  bisa dipahami pengguna, atau gabungkan ke catatan rilis berikutnya yang sudah ada.
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:android` locally atau build APK lewat workflow (tag `v*`). Catat beda perilaku Expo Go vs APK production di `docs/PROGRESS.md` bila menemukan (mis. keyboard/resize).
+- Library dengan native module membutuhkan build APK baru; Expo Go hanya memuat modul bawaannya.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
 - Jangan menulis komentar di kode; kalau terpaksa, bahasa Indonesia. Jangan menaruh nilai secret atau URL sensitif di README/dokumen publik.
