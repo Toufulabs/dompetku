@@ -200,7 +200,7 @@ notifikasi Discord.
 - Perintah: `npm test`, `npm run test:watch`, `npm run test:coverage` (Jest jalan langsung
   di host lewat `node_modules/.bin/jest`; tidak memakai container/EAS).
 - Coverage dikirim ke Sonar lewat `sonar.javascript.lcov.reportPaths=coverage/lcov.info`.
-- Status: **260 test / 27 suite lulus**, coverage global **100% statement, branch, function,
+- Status: **277 test / 31 suite lulus**, coverage global **100% statement, branch, function,
   dan line** (ditegakkan lewat `coverageThreshold` 100% di `jest.config.js`).
   Semua modul `src/` tercakup: `lib` (termasuk `api/client.ts`, `token-store.ts`, `config.ts`), `services`,
   `stores`, `hooks`, `components`, `app` (semua screen & layout), dan `providers`.
@@ -221,6 +221,20 @@ notifikasi Discord.
     (`/\B(?=(\d{3})+(?!\d))/g` di `format.ts`) diganti helper `groupThousands` (loop)
     untuk `formatCurrency` & `formatAmountInput`.
 - Target: pertahankan 0 bugs / 0 code smells (reliability & sqale rating A).
+
+## Notifikasi pembaruan aplikasi
+
+- Pengecekan versi memakai backend proxy `GET /api/v1/app/release` (tanpa auth); backend
+  mengambil rilis terbaru GitHub lalu cache 10 menit. Mobile tidak memanggil GitHub langsung.
+- Mobile: `appReleaseService.getLatest` + hook `useAppUpdate` (TanStack Query, stale 6 jam,
+  `enabled: isApiConfigured`), pembanding semver `src/lib/version.ts` dengan `APP_VERSION`.
+- Dialog `UpdateDialog` lewat `UpdateDialogHost` di `_layout.tsx`: tampil jika versi rilis
+  lebih baru dan belum pernah di-"Nanti" untuk versi itu (`useUpdateStore`, persist AsyncStorage
+  key `dompetku.update`). Tombol Update membuka `release.releaseUrl` dengan `Linking.openURL`;
+  tombol Nanti menyimpan versi yang dilewati.
+- Catatan rilis diambil dari body GitHub Release; workflow `github-release.yml` sekarang menyusun
+  body otomatis dari daftar commit sejak tag sebelumnya + link compare (bukan hanya link compare).
+- Status test: 31 suite / 277 test lulus, coverage tetap 100%.
 
 ## Belum dikerjakan / ide berikutnya
 
