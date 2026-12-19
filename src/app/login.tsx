@@ -31,7 +31,7 @@ const LoginScreen = () => {
         colors={isDark ? ['#064E3B', '#0B1120', '#0B1120'] : ['#D1FAE5', '#ECFDF5', '#F8FAFC']}
         start={{ x: 0, y: 0 }}
         end={{ x: 0.4, y: 1 }}
-        style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 288 }}
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
       />
       <SafeAreaView className="flex-1">
         <ScrollView
