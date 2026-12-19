@@ -18,10 +18,33 @@ jobs:
           pattern: '*-artifact'
           merge-multiple: true
 
+      - name: Ambil riwayat git
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Susun catatan rilis
+        run: |
+          current="${GITHUB_REF_NAME}"
+          previous="$(git tag --sort=-v:refname | grep -vx "$current" | head -n 1 || true)"
+          {
+            echo "## Perubahan"
+            echo
+            if [ -n "$previous" ]; then
+              git log --pretty=format:"- %s" "$previous..$current"
+              printf '\n\n**Perubahan lengkap**: https://github.com/%s/compare/%s...%s\n' "$GITHUB_REPOSITORY" "$previous" "$current"
+            else
+              git log --pretty=format:"- %s" "$current"
+              echo
+            fi
+          } > release-notes.md
+          cat release-notes.md
+
       - name: Buat GitHub Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
           name: Dompetku ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
-          generate_release_notes: true
+          body_path: release-notes.md
           files: dist/*

@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ConfirmDialogHost } from '@/components/ui/confirm-dialog-host';
 import { ToastHost } from '@/components/ui/toast-host';
+import { UpdateDialogHost } from '@/components/ui/update-dialog-host';
 import { useAuthBootstrap, useAuthReady } from '@/hooks/use-auth';
 import { useIsDarkMode, useThemeSync } from '@/hooks/use-theme';
 import { Palette } from '@/lib/theme';
@@ -50,6 +51,7 @@ const AppShell = () => {
       </Stack>
       <ToastHost />
       <ConfirmDialogHost />
+      <UpdateDialogHost />
     </>
   );
 };

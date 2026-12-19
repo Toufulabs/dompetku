@@ -4,6 +4,7 @@ import { confirm, useConfirmStore } from '@/stores/confirm-store';
 import { usePreferencesStore } from '@/stores/preferences-store';
 import { useSelectedPeriodStore } from '@/stores/selected-period-store';
 import { showToast, useToastStore } from '@/stores/toast-store';
+import { useUpdateStore } from '@/stores/update-store';
 
 describe('useAuthStore', () => {
   beforeEach(() => {
@@ -101,6 +102,23 @@ describe('usePreferencesStore', () => {
     ).toEqual({ themeMode: 'dark' });
     jest.useRealTimers();
   });
+
+describe('useUpdateStore', () => {
+  beforeEach(() => {
+    useUpdateStore.setState({ dismissedVersion: null });
+  });
+
+  it('menyimpan versi yang dilewati', () => {
+    useUpdateStore.getState().dismiss('1.4.0');
+    expect(useUpdateStore.getState().dismissedVersion).toBe('1.4.0');
+    expect(
+      useUpdateStore.persist.getOptions().partialize?.({
+        dismissedVersion: '1.4.0',
+        dismiss: jest.fn(),
+      }),
+    ).toEqual({ dismissedVersion: '1.4.0' });
+  });
+});
 
 describe('useToastStore default varian', () => {
   beforeEach(() => {

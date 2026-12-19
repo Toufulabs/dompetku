@@ -2,6 +2,10 @@ import { describe, expect, it } from '@jest/globals';
 import { queryKeys } from '@/lib/query-keys';
 
 describe('queryKeys', () => {
+  it('membuat key rilis aplikasi', () => {
+    expect(queryKeys.appRelease.latest).toEqual(['app-release', 'latest']);
+  });
+
   it('membuat key kategori & periode', () => {
     expect(queryKeys.categories.all).toEqual(['categories']);
     expect(queryKeys.categories.list('user-1')).toEqual(['categories', 'list', 'user-1']);

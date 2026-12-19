@@ -119,3 +119,11 @@ export interface TransactionPage {
   nextOffset: number | null;
   hasMore: boolean;
 }
+
+export interface AppRelease {
+  version: string;
+  tag: string;
+  notes: string;
+  releaseUrl: string;
+  publishedAt: string;
+}

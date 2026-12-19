@@ -10,6 +10,9 @@ const transactionFilterKey = (filter: TransactionFilter) =>
   ] as const;
 
 export const queryKeys = {
+  appRelease: {
+    latest: ['app-release', 'latest'] as const,
+  },
   categories: {
     all: ['categories'] as const,
     list: (userId: string | null) => ['categories', 'list', userId] as const,

@@ -7,6 +7,7 @@ export type {
   QueryParams,
 } from './api';
 export type {
+  AppRelease,
   AuthUser,
   Category,
   CategoryExpense,
