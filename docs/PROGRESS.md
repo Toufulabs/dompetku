@@ -200,7 +200,7 @@ notifikasi Discord.
 - Perintah: `npm test`, `npm run test:watch`, `npm run test:coverage` (Jest jalan langsung
   di host lewat `node_modules/.bin/jest`; tidak memakai container/EAS).
 - Coverage dikirim ke Sonar lewat `sonar.javascript.lcov.reportPaths=coverage/lcov.info`.
-- Status: **277 test / 31 suite lulus**, coverage global **100% statement, branch, function,
+- Status: **291 test / 36 suite lulus**, coverage global **100% statement, branch, function,
   dan line** (ditegakkan lewat `coverageThreshold` 100% di `jest.config.js`).
   Semua modul `src/` tercakup: `lib` (termasuk `api/client.ts`, `token-store.ts`, `config.ts`), `services`,
   `stores`, `hooks`, `components`, `app` (semua screen & layout), dan `providers`.
@@ -235,6 +235,37 @@ notifikasi Discord.
 - Catatan rilis diambil dari body GitHub Release; workflow `github-release.yml` sekarang menyusun
   body otomatis dari daftar commit sejak tag sebelumnya + link compare (bukan hanya link compare).
 - Status test: 31 suite / 277 test lulus, coverage tetap 100%.
+
+## Edit profil pengguna
+
+- Card user di Pengaturan kini bisa diklik (`accessibilityLabel="Ubah profil"`) dan membuka route
+  modal `/profile` (`src/app/profile.tsx`) berisi form nama tampilan (`ProfileForm`).
+- Form mengedit `displayName`, `phoneNumber`, `birthDate` (dipilih lewat kalender
+  `BirthDatePickerSheet`: navigasi bulan, pilih tahun per dekade, tombol Kosongkan, tanggal masa
+  depan dinonaktifkan), `timezone` (pilihan
+  WIB/WITA/WIT/Singapore/UTC), dan `currency` (pilihan dari `GET /api/v1/currencies`, katalog ISO
+  4217 lengkap 178 kode; fallback katalog bawaan `src/lib/currency-catalog.ts` bila API gagal;
+  hanya kode preferensi, belum ada konversi kurs). Validasi nama/HP/tanggal di form + backend.
+- Komponen reusable `src/components/ui/search-select-field.tsx` (`SearchSelectField`): select
+  dengan BottomSheet + input pencarian (filter case-insensitive), empty state, dan checkmark
+  pilihan; dipakai untuk Zona waktu dan Mata uang.
+- Memanggil `useUpdateProfile` (`PATCH /api/v1/me`), memperbarui auth store + toast sukses,
+  lalu `router.back()`.
+- Email, username Google, dan foto profil tetap belum bisa diedit dari aplikasi.
+- Backend migration `000002` harus sudah di-deploy sebelum rilis APK baru.
+- Status test: 36 suite / 291 test lulus, coverage tetap 100%.
+
+## Menjalankan aplikasi: lokal vs production
+
+- `.env` = lokal: `EXPO_PUBLIC_API_BASE_URL=http://127.0.0.1:5000` (+ `SONAR_HOST_URL`/`SONAR_TOKEN`
+  untuk scan lokal); gitignored.
+- `.env.production` = production: `EXPO_PUBLIC_API_BASE_URL=https://api.dompet-ku.web.id`; gitignored.
+- Script `scripts/with-env.mjs` memuat file env sebelum menjalankan Expo (tidak override file lain).
+- Perintah: `npm run start:dev` (lokal), `npm run start:prod` (production), `npm run android:dev`,
+  `npm run android:prod`.
+- HP Android via USB: `adb reverse tcp:8081 tcp:8081` dan `adb reverse tcp:5000 tcp:5000` supaya
+  `127.0.0.1:5000` di HP mengarah ke backend lokal.
+- Template aman tanpa secret: `.env.example`, `.env.production.example`.
 
 ## Belum dikerjakan / ide berikutnya
 
